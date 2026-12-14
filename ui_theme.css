@@ -3,9 +3,16 @@
 [data-testid="stAppViewContainer"] {
   background: radial-gradient(ellipse at 85% 0%, #eaeaff 0, transparent 42%), #f5f7fb !important;
 }
-.block-container { max-width: 1440px; transition: none !important; }
+.block-container {
+  --gutter: clamp(12px, 2.25vw, 72px);
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box;
+  padding-inline: var(--gutter) !important;
+  transition: none !important;
+}
 .block-container:has(:is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded)) {
-  max-width: 1440px !important; padding: 106px 3rem 3rem !important;
+  padding-bottom: 3rem !important;
 }
 :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) {
   background: #17243a !important; height: 72px !important;
@@ -65,7 +72,6 @@ div[data-baseweb="tab-list"] button { min-height: 42px !important; white-space: 
 [data-testid="stExpander"] details { border-radius: 14px !important; }
 [data-testid="stAlert"] { border-radius: 12px !important; }
 @media (max-width: 900px) {
-  .block-container:has(:is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded)) { padding: 148px 1rem 2rem !important; }
   :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) {
     height: auto !important; min-height: 116px; padding: 12px 16px !important;
     flex-wrap: wrap !important; gap: 10px !important;
@@ -110,7 +116,7 @@ div[data-baseweb="tab-list"] button { min-height: 42px !important; white-space: 
   margin: 0 !important;
 }
 .block-container:has(.workspace-title):not(:has([data-baseweb="tab-list"])) {
-  max-width: 1100px !important;
+  max-width: 100% !important;
 }
 .st-key-setup_container [data-testid="stFileUploaderDropzone"] {
   min-height: 155px;
@@ -283,7 +289,6 @@ div[data-testid="stPopoverBody"] .st-key-nav_logout_button button p { color: #b8
 
 /* Reference-inspired profile: portrait card and compact account panels. */
 [data-testid="stAppViewContainer"]:has(.profile-page-heading) { background: #fafafa !important; }
-.block-container:has(.profile-page-heading) { max-width: 1200px !important; }
 .profile-page-heading { padding: 8px 4px 26px; }
 .profile-eyebrow { font-size: 0.9rem; letter-spacing: .16em; color: #9d647a; font-weight: 700; }
 .profile-page-heading h1 { font-size: clamp(1.8rem, 4vw, 2.6rem) !important; letter-spacing: -.06em; font-weight: 650 !important; padding: 8px 0 !important; color: #25252a !important; }
@@ -326,7 +331,6 @@ div[data-testid="stPopoverBody"] .st-key-nav_logout_button button p { color: #b8
 
 /* Match the dashboard palette: lavender, sky blue and mint. */
 [data-testid="stAppViewContainer"]:has(.lb-heading) { background: radial-gradient(ellipse at 15% 8%, #e5dcfb 0, transparent 52%), radial-gradient(ellipse at 90% 25%, #dcedfc 0, transparent 50%), radial-gradient(ellipse at 65% 95%, #dff4ed 0, transparent 55%), #f7f8fd !important; }
-.block-container:has(.lb-heading) { max-width: 1280px !important; }
 .lb-heading { padding: 16px 0 25px; }
 .lb-eyebrow { color: #8060b6; font-size: 0.9rem; font-weight: 650; letter-spacing: .17em; }
 .lb-heading h1 { color: #30344b !important; font-size: clamp(1.7rem, 4vw, 2.5rem) !important; font-weight: 650 !important; letter-spacing: -.045em; padding: 10px 0 !important; }
@@ -462,8 +466,7 @@ div[data-testid="stPopoverBody"] .st-key-nav_logout_button button p { color: #b8
 }
 
 /* Quiet reading surface for document analysis. */
-/* Results retain the same 1440px workspace width as the home page. */
-.block-container:has(.results-heading) { max-width: 1440px !important; }
+
 .results-heading { margin: 18px 0 12px; }
 .results-heading h2 { font-size: 1.9rem !important; font-weight: 700 !important; letter-spacing: -.035em; padding: 0 0 8px !important; color: #30344b !important; }
 [data-testid="stMarkdownContainer"] .results-heading p { margin: 0 !important; font-size: 1rem !important; font-weight: 500 !important; color: #68718a !important; }
@@ -692,7 +695,7 @@ div[data-testid="stPopoverBody"] .st-key-nav_logout_button button p { color: #b8
 .quiz-answer-heading > span { color: #a16a50; font-size: .75rem; font-weight: 650; letter-spacing: .14em; }
 .quiz-answer-heading h1 { font-size: clamp(1.8rem, 4vw, 2.5rem) !important; font-weight: 650 !important; color: #302924 !important; letter-spacing: -.04em; margin: 8px 0 !important; padding: 0 !important; }
 .quiz-answer-heading p { font-size: 1rem; color: #796d64; margin: 0; line-height: 1.6; }
-.st-key-quiz_answer_workspace { max-width: 900px; margin: 0 auto; }
+.st-key-quiz_answer_workspace { width: 100%; box-sizing: border-box; margin: 0 auto; }
 .st-key-quiz_question_card { background: #fff !important; border: 1px solid #eae2db !important; padding: 30px !important; border-radius: 24px !important; box-shadow: 0 12px 35px #42302408 !important; }
 .st-key-quiz_question_card h3 { font-size: 1.35rem !important; font-weight: 650 !important; line-height: 1.6 !important; color: #342d29 !important; }
 .st-key-quiz_question_card [role="radiogroup"] { gap: 12px !important; }
@@ -909,7 +912,7 @@ div[data-testid="stPopoverBody"] .st-key-nav_logout_button button p { color: #b8
 
 
 /* Subject library uses the existing quiet study palette. */
-.st-key-subject_library_workspace { max-width: 1100px; margin: 0 auto; padding: 24px !important; background: #ffffffdf; border: 1px solid #e5dff0; border-radius: 24px; }
+.st-key-subject_library_workspace { width: 100%; box-sizing: border-box; margin: 0 auto; padding: 24px !important; background: #ffffffdf; border: 1px solid #e5dff0; border-radius: 24px; }
 .st-key-subject_library_workspace h2, .st-key-subject_library_workspace h3 { color: #4a3d60 !important; }
 .st-key-subject_library_workspace [data-testid="stForm"] { background: #faf9fd; border-color: #e3d9ee; border-radius: 16px; padding: 24px; }
 .st-key-subject_library_workspace textarea { font-size: 1rem !important; line-height: 1.7 !important; }
@@ -1021,11 +1024,24 @@ div[data-testid="stPopoverBody"] .st-key-nav_logout_button button p { color: #b8
 }
 :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) div[data-testid="stPopover"] button p { font-size: 23px !important; line-height: 1 !important; margin: 0 !important; }
 :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) div[data-testid="stPopover"] button svg { display: none !important; }
-.block-container:has(:is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded)) { padding-top: 28px !important; padding-left: 100px !important; padding-right: 24px !important; }
+.block-container:has(:is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded)) {
+ --rail-space: 76px;
+ padding-top: 28px !important;
+ padding-left: calc(var(--rail-space) + var(--gutter)) !important;
+ padding-right: var(--gutter) !important;
+}
+@media (min-width:641px) {
+ .block-container:has(.st-key-navigation_rail_expanded) { --rail-space: 230px; }
+}
+@media (max-width:640px) {
+ .block-container:has(:is(.st-key-navigation_rail_collapsed,.st-key-navigation_rail_expanded)) {
+   --rail-space: 58px;
+   padding-top: 18px !important;
+ }
+ }
 @media(max-width:640px) {
  :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) { width: 58px !important; padding: 16px 5px !important; }
  :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) div[data-testid="stPopover"] button { width: 44px !important; height: 46px !important; }
- .block-container:has(:is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded)) { padding-left: 72px !important; padding-right: 12px !important; padding-top: 18px !important; }
 }
 /* Expand the rail from its brand button; hide Streamlit's material-icon chevrons too. */
 .documind-nav-brand { display: none !important; }
@@ -1041,10 +1057,8 @@ div[data-testid="stPopoverBody"] .st-key-nav_logout_button button p { color: #b8
 .st-key-navigation_rail_expanded .st-key-nav_brand_toggle button p { display: block !important; font-size: 21px !important; font-weight: 800 !important; color: #473955 !important; }
 .st-key-navigation_rail_expanded div[data-testid="stPopover"] button { width: 100% !important; justify-content: flex-start !important; padding: 0 16px !important; }
 .st-key-navigation_rail_expanded div[data-testid="stPopover"] button p { font-size: 17px !important; white-space: nowrap !important; }
-.block-container:has(.st-key-navigation_rail_expanded) { padding-left: 254px !important; }
 @media(max-width:640px) {
  .st-key-navigation_rail_expanded { width: 210px !important; padding: 16px 12px !important; box-shadow: 8px 0 32px #65508020 !important; }
- .block-container:has(.st-key-navigation_rail_expanded) { padding-left: 72px !important; }
 }
 
 /* Override the legacy header's paragraph and wrapper layout rules. */
