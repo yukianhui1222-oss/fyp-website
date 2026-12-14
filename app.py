@@ -3929,8 +3929,8 @@ def _render_main():
         st.markdown("""
             <style>
             [data-testid="stAppViewContainer"] {
-                background: radial-gradient(ellipse at 32% 8%, #c9b3a7 0, transparent 55%),
-                    radial-gradient(ellipse at 85% 90%, #b9b7b6 0, transparent 60%), #eeecea !important;
+                background: radial-gradient(ellipse at 32% 8%, #c2dcd9 0, transparent 55%),
+                    radial-gradient(ellipse at 85% 90%, #c6cfdf 0, transparent 60%), #f5f6fa !important;
                 background-attachment: fixed !important;
                 min-height: 100vh;
             }
@@ -4191,7 +4191,7 @@ def _render_main():
                                         st.toast(f"Loaded summary: {doc_title}!", icon="📥")
                                         st.rerun()
                                 with h_col2:
-                                    if st.button("✕", key=f"del_doc_{doc_id}", use_container_width=True, help=f"Delete '{doc_title}'"):
+                                    if st.button("🗑️", key=f"del_doc_{doc_id}", use_container_width=True, help=f"Delete '{doc_title}'"):
                                         success, msg = delete_summary_from_firestore(uid, doc_id, id_token)
                                         if success:
                                             st.toast(f"Deleted '{doc_title}'!", icon="🗑️")

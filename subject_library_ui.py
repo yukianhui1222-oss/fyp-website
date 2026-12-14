@@ -36,7 +36,7 @@ def render_library(api_key):
     user = st.session_state.get('user') or {}
     uid, token = user.get('uid'), user.get('idToken')
     st.button('← Back to workspace', key='library_back', on_click=navigate_to, args=('workspace',))
-    st.html('<div class="library-hero"><span>YOUR SUBJECT SPACE</span><h2>Organize. Connect. Practice.</h2><p>Keep your course materials together and turn them into a focused practice paper.</p></div>')
+    st.html('<div class="library-hero"><span>YOUR SUBJECT SPACE</span><h2>Subject library</h2><p>Organize notes and build practice papers.</p></div>')
     if not uid or not token:
         st.info('Sign in to organize your saved documents.')
         return
@@ -55,7 +55,7 @@ def render_library(api_key):
     with st.container(key="library_subject_zone"):
         folder_id = st.selectbox('Browse subject', [''] + list(folder_names), format_func=lambda value: folder_names.get(value, 'Unfiled'), key=f'folder_browse_{uid}')
         folder_docs = [doc for doc in docs if doc.get('folder_id', '') == folder_id]
-        st.html(f'<div class="subject-context"><span class="subject-context-icon" aria-hidden="true">▤</span><div><small>CURRENT SUBJECT</small><strong>{escape(folder_names.get(folder_id, "Unfiled"))}</strong></div><span class="subject-count">{len(folder_docs)} documents</span></div>')
+        st.html(f'<div class="subject-context"><span class="subject-context-icon" aria-hidden="true">▤</span><div><small>CURRENT SUBJECT</small><strong>{escape(folder_names.get(folder_id, "Unfiled"))}</strong></div><span class="subject-count">{len(folder_docs)} document{"" if len(folder_docs) == 1 else "s"}</span></div>')
     files_tab, paper_tab = st.tabs(['📂 Course materials', '✍️ Practice paper'])
     with files_tab:
         with st.container(key="library_manage_zone"):

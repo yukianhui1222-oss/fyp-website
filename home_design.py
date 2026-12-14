@@ -5,17 +5,17 @@ HOME_HERO = """
 <section class="glass-home-hero" aria-labelledby="home-title">
   <div class="glass-home-copy">
     <span class="home-brand-line"><span aria-hidden="true">✦</span> DOCUMIND</span>
-    <h1 id="home-title">Big ideas.<br><em>Clearer minds.</em></h1>
-    <p>Your notes, made clear.</p>
+    <h1 id="home-title">Your study<br><em>workspace</em></h1>
+    <p>Summaries, mind maps and quizzes from your notes.</p>
     <a class="home-upload-link" href="#home-upload">Upload notes <span aria-hidden="true">↗</span></a>
   </div>
   <div class="glass-home-art" aria-hidden="true">
     <svg viewBox="0 0 500 400" xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <linearGradient id="book-cover" x2="1" y2="1"><stop stop-color="#a99cff"/><stop offset="1" stop-color="#6654c5"/></linearGradient>
+        <linearGradient id="book-cover" x2="1" y2="1"><stop stop-color="#6ddfc5"/><stop offset="1" stop-color="#197d7d"/></linearGradient>
         <linearGradient id="book-pages" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e0ddf7"/></linearGradient>
         <linearGradient id="mint-orb" x2="1" y2="1"><stop stop-color="#c1fff1"/><stop offset="1" stop-color="#43b3a4"/></linearGradient>
-        <radialGradient id="purple-orb" cx=".3" cy=".2"><stop stop-color="#c4a9ff"/><stop offset="1" stop-color="#8254d4"/></radialGradient>
+        <radialGradient id="purple-orb" cx=".3" cy=".2"><stop stop-color="#ffdf92"/><stop offset="1" stop-color="#e19343"/></radialGradient>
         <filter id="study-shadow" x="-50%" y="-50%" width="200%" height="220%"><feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#655293" flood-opacity=".2"/></filter>
       </defs>
       <circle cx="351" cy="98" r="66" fill="url(#purple-orb)"/>
@@ -31,16 +31,16 @@ HOME_HERO = """
       </g>
       <g filter="url(#study-shadow)" transform="rotate(-14 140 109)">
         <rect x="95" y="56" width="83" height="104" rx="17" fill="#ffffff" fill-opacity=".93"/>
-        <rect x="112" y="76" width="29" height="30" rx="7" fill="#e2d8ff"/>
+        <rect x="112" y="76" width="29" height="30" rx="7" fill="#d4f4ed"/>
         <path d="M112 121H158 M112 134H144" stroke="#beb3da" stroke-width="5" stroke-linecap="round"/>
-        <path d="M119 89L125 96L135 83" fill="none" stroke="#8c6acd" stroke-width="3" stroke-linecap="round"/>
+        <path d="M119 89L125 96L135 83" fill="none" stroke="#127263" stroke-width="3" stroke-linecap="round"/>
       </g>
       <g filter="url(#study-shadow)" transform="rotate(12 393 203)">
         <rect x="354" y="163" width="83" height="72" rx="21" fill="#fff" fill-opacity=".92"/>
         <path d="M377 188L389 200L414 180" fill="none" stroke="#56b8a3" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
         <path d="M376 216H412" stroke="#c3e7df" stroke-width="5" stroke-linecap="round"/>
       </g>
-      <g fill="#aa8ace"><path d="M228 63L233 76L246 81L233 86L228 99L223 86L210 81L223 76Z"/><path d="M411 273L415 282L424 286L415 290L411 299L407 290L398 286L407 282Z"/></g>
+      <g fill="#ffdf92"><path d="M228 63L233 76L246 81L233 86L228 99L223 86L210 81L223 76Z"/><path d="M411 273L415 282L424 286L415 290L411 299L407 290L398 286L407 282Z"/></g>
       <circle cx="80" cy="182" r="5" fill="#efb4cb"/><circle cx="302" cy="346" r="4" fill="#72c7b9"/>
     </svg>
   </div>

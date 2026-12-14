@@ -62,3 +62,27 @@ button:focus-visible, a:focus-visible { outline: 3px solid #f59d7d; outline-offs
   .right-panel { padding-top: 100px; }
   .login-footer { flex-wrap: wrap; }
 }
+
+/* Match the study workspace while retaining the split login layout. */
+.split-container { background:#142940; box-shadow:0 25px 65px #16283f26; border-radius:32px; min-height:680px; }
+.left-panel { background:radial-gradient(ellipse at 85% 0,#245358,transparent 58%),#142940; }
+.showcase-heading { margin-top:42px; }
+.showcase-heading em,.floating-note > span,.showcase-footer span { color:#98eed5; }
+.showcase-kicker,.showcase-footer,.floating-note small { color:#c1d6e2; }
+.paper-back { background:#469c92; }
+.paper-icon { background:#087365; }
+.floating-note { background:#1e4055; }
+.right-panel { padding-block:106px 82px; border-radius:32px; }
+.brand-ring { background:conic-gradient(#f3c079,#158879,#163952,#f3c079); }
+.auth-header h2,.login-brand { color:#142940; font-weight:650; }
+.auth-header p,.login-footer,.form-group input::placeholder { color:#566a7c; }
+.auth-header p,.form-group input,.form-group select,.tab,.btn-primary { font-size:14px; }
+.form-group input,.form-group select { border-radius:13px; border-color:#ccd8e1; }
+.form-group input:focus,.form-group select:focus { border-color:#087365; box-shadow:0 0 0 3px #08736519; }
+.form-group .password-input { padding-right:72px !important; }
+button.toggle-password { border:0; background:transparent; color:#076758; font:600 12px 'Segoe UI',sans-serif; padding:8px; right:8px; cursor:pointer; }
+.forgot-password,.tab:hover { color:#08675c; font-size:13px; }
+.btn-primary { background:#087365 !important; border-radius:13px; font-weight:600; }
+.btn-primary:hover { background:#06584f !important; }
+button:focus-visible,a:focus-visible { outline-color:#268781; }
+@media(max-width:768px) { .right-panel { padding:104px 20px 80px; } .form-group input,.form-group select { font-size:16px; } .tab { font-size:12px; } }

@@ -590,7 +590,7 @@
     <!-- Left Illustration Panel -->
     <div class="left-panel">
       <p class="showcase-kicker">Less reading. More understanding.</p>
-      <div class="showcase-heading"><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><h1>Your documents.<br>Your next<br><em>bright idea.</em></h1></div>
+      <div class="showcase-heading"><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><h1>Your notes.<br><em>Clearer ideas.</em></h1></div>
       <div class="document-scene" aria-hidden="true">
         <div class="paper paper-back"></div>
         <div class="paper paper-front"><div class="paper-top"><span class="paper-icon">D</span><span>DOCUMIND / INSIGHTS</span><span>↗</span></div><h3>Big ideas,<br>made simple.</h3><div class="paper-line wide"></div><div class="paper-line"></div><div class="paper-line short"></div><div class="insight-box"><span>✦ &nbsp; THE KEY TAKEAWAY</span><p>A little clarity goes a long way.</p></div><div class="paper-bottom">01 — YOUR NEXT CHAPTER <span>↗</span></div></div>
@@ -607,7 +607,7 @@
       <div class="form-wrapper">
         <div class="auth-header">
           <h2 id="auth-title">Sign In</h2>
-          <p id="auth-subtitle">Welcome back. Make room for your next idea.</p>
+          <p id="auth-subtitle">Continue to your study workspace.</p>
         </div>
 
         <div class="tabs">
@@ -628,7 +628,7 @@
               </div>
               <div class="form-group">
                 <input type="password" id="login-password" class="password-input" placeholder="Password" aria-label="Password" autocomplete="current-password">
-                <span class="toggle-password" onclick="togglePasswordVisibility('login-password', this)">👁️</span>
+                <button type="button" aria-label="Show password" class="toggle-password" onclick="togglePasswordVisibility('login-password', this)">Show</button>
               </div>
               <a href="#" onclick="handleForgotPassword(); return false;" class="forgot-password">Forgot password?</a>
               <div class="btn-container">
@@ -680,16 +680,16 @@
             <!-- SIGNUP FORM -->
             <div id="form-signup" class="form-section">
               <div class="form-group">
-                <input type="text" id="signup-name" placeholder="👤 Your name">
+                <input type="text" id="signup-name" aria-label="Full name" placeholder="👤 Your name">
               </div>
               <div class="form-group">
-                <input type="email" id="signup-email" placeholder="✉️ Your e-mail">
+                <input type="email" id="signup-email" aria-label="Email address" placeholder="✉️ Your e-mail">
               </div>
               <div class="form-group">
-                <input type="tel" id="signup-phone" placeholder="📞 Your Phone (Optional)" maxlength="11" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 11)">
+                <input type="tel" id="signup-phone" aria-label="Phone (optional)" placeholder="📞 Your Phone (Optional)" maxlength="11" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 11)">
               </div>
               <div class="form-group">
-                <select id="signup-gender">
+                <select id="signup-gender" aria-label="Gender">
                   <option value="" disabled selected>👫 Select gender</option>
                   <option value="male">Male</option>
                   <option value="female">Female</option>
@@ -697,11 +697,11 @@
                 </select>
               </div>
               <div class="form-group">
-                <input type="date" id="signup-bday" placeholder="📅 Birthday">
+                <input type="date" id="signup-bday" aria-label="Birthday" placeholder="📅 Birthday">
               </div>
               <div class="form-group">
-                <input type="password" id="signup-password" class="password-input" placeholder="🔒 Create password">
-                <span class="toggle-password" onclick="togglePasswordVisibility('signup-password', this)">👁️</span>
+                <input type="password" id="signup-password" aria-label="Create password" class="password-input" placeholder="🔒 Create password">
+                <button type="button" aria-label="Show password" class="toggle-password" onclick="togglePasswordVisibility('signup-password', this)">Show</button>
               </div>
               <div class="btn-container">
                 <button class="btn-primary" onclick="handleSignup()" id="btn-signup">
@@ -892,16 +892,16 @@
       const input = document.getElementById(inputId);
       if (input.type === 'password') {
         input.type = 'text';
-        iconEl.innerText = '🙈';
+        iconEl.textContent = 'Hide'; iconEl.setAttribute('aria-label', 'Hide password');
       } else {
         input.type = 'password';
-        iconEl.innerText = '👁️';
+        iconEl.textContent = 'Show'; iconEl.setAttribute('aria-label', 'Show password');
       }
     }
 
     function switchTab(tabStr) {
       document.getElementById('auth-title').textContent = tabStr === 'login' ? 'Sign In' : 'Create account';
-      document.getElementById('auth-subtitle').textContent = tabStr === 'login' ? 'Welcome back. Make room for your next idea.' : 'Your next chapter starts with a free account.';
+      document.getElementById('auth-subtitle').textContent = tabStr === 'login' ? 'Continue to your study workspace.' : 'Set up your study workspace.';
       document.getElementById('tab-login').classList.remove('active');
       document.getElementById('tab-signup').classList.remove('active');
       document.getElementById('form-login').classList.remove('active');
