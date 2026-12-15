@@ -404,6 +404,15 @@ div.st-key-home_continue_learning .recent-doc-heading .recent-doc-icon {
   background:#57ac94 !important; border-radius:50%; width:8px; height:8px; box-shadow:none;
 }
 .recent-doc-title { min-height:0; margin:12px 0 0; padding-right:55px; color:var(--ink); font-size:1.18rem; }
+@media (min-width: 701px) {
+  /* Reserve both title lines and keep the action at the bottom if a caption wraps. */
+  .st-key-home_continue_learning .recent-doc-title { min-height:2lh; }
+  .st-key-home_continue_learning [data-testid="stColumn"] { display:flex; flex-direction:column; }
+  .st-key-home_continue_learning [data-testid="stColumn"] > [data-testid="stVerticalBlock"],
+  .st-key-home_continue_learning [data-testid="stLayoutWrapper"]:has(> [class*="st-key-recent_document_"]),
+  .st-key-home_continue_learning [class*="st-key-recent_document_"] { flex:1 0 auto; }
+  .st-key-home_continue_learning [class*="st-key-resume_saved_"] { margin-top:auto; }
+}
 div.st-key-home_continue_learning div[class*="st-key-recent_document_"] button,
 div.st-key-home_subject_shortcuts [class*="st-key-home_subject_"] button {
   background:var(--cover,#f8f4ff) !important; border:1px solid #3932570f !important;
