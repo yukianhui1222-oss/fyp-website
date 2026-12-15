@@ -265,8 +265,10 @@
       }).catch(err => console.log("Failed to fetch user name in background", err));
     }
 
-    // Auth state listener
-    auth.onAuthStateChanged(user => {
+    // Wait for the Streamlit props before deciding whether this is the
+    // login screen or a one-shot renewal for an already signed-in user.
+    let listening = false;
+    function handleAuthState(user) {
       // Auto-login: If user exists and we aren't trying to log out or sign up
       if (user && !logoutRequested && !isSigningUp) {
         syncUserToStreamlit(user);
@@ -280,12 +282,43 @@
         container.style.opacity = '1';
         setFrameHeight();
       }
-    });
+    }
+
+    async function renewSession(uid) {
+      document.body.hidden = true;
+      frameObserver.disconnect();
+      sendMessageToStreamlitClient("streamlit:setFrameHeight", { height: 0 });
+      try {
+        const user = await new Promise((resolve, reject) => {
+          const stop = auth.onAuthStateChanged(current => {
+            stop();
+            resolve(current);
+          }, reject);
+        });
+        if (!user || user.uid !== uid) throw new Error();
+        const idToken = await user.getIdToken(true);
+        if (auth.currentUser !== user) throw new Error();
+        sendReturnDataToStreamlit({ uid, idToken });
+      } catch {
+        sendReturnDataToStreamlit({ expired: true });
+      }
+    }
 
     // Streamlit Message Listener (Incoming Props)
     window.addEventListener("message", (event) => {
-      if (event.data.type === "streamlit:render") {
+      if (event.source === window.parent && event.data.type === "streamlit:render") {
         const args = event.data.args;
+        if (args.renewUid) {
+          if (!listening) {
+            listening = true;
+            renewSession(args.renewUid);
+          }
+          return;
+        }
+        if (!listening) {
+          listening = true;
+          auth.onAuthStateChanged(handleAuthState);
+        }
 
         // Handle Logout Request from Python
         if (args.logout) {

@@ -2,9 +2,11 @@
 from base64 import b64encode
 from pathlib import Path
 import json
+import urllib.error
 import uuid
 from html import escape
 import streamlit as st
+import streamlit.components.v1 as components
 import subject_library as library
 from navigation import navigate_to
 
@@ -69,35 +71,84 @@ def discard_session_paper(paper_key):
     st.session_state.pop(paper_key, None)
 
 
+def _renew_session(uid):
+    # The browser owns the Firebase session. Only request a new ID token for
+    # the same account, never a password or a long-lived refresh credential.
+    renewal_key = f'library_renewal_{uid}'
+    request_id = st.session_state.setdefault(renewal_key, uuid.uuid4().hex)
+    renew = components.declare_component('library_auth', path=str(Path(__file__).with_name('auth_component_dir')))
+    result = renew(renewUid=uid, key=f'library_renew_{uid}_{request_id}')
+    if result is None:
+        st.info('Refreshing your sign-in…')
+        st.button('Retry loading library', on_click=st.session_state.pop, args=(renewal_key, None))
+        return None
+    st.session_state.pop(renewal_key, None)
+    if isinstance(result, dict) and result.get('uid') == uid and result.get('idToken'):
+        st.session_state.user = dict(st.session_state.user, idToken=result['idToken'])
+        return result['idToken']
+    st.warning('Your session could not be restored. Return to the workspace and sign in again.')
+    st.button('Retry loading library')
+    return None
+
+
+def _load_library(uid, token):
+    renewing = not token or f'library_renewal_{uid}' in st.session_state
+    if not renewing:
+        try:
+            return library.load_library(uid, token)
+        except urllib.error.HTTPError as error:
+            if error.code != 401:
+                raise
+    token = _renew_session(uid)
+    if not token:
+        return None
+    try:
+        return library.load_library(uid, token)
+    except urllib.error.HTTPError as error:
+        if error.code != 401:
+            raise
+        st.warning('Your session has expired. Return to the workspace and sign in again.')
+        st.button('Retry loading library')
+        return None
+
+
 def render_library(api_key):
     user = st.session_state.get('user') or {}
     uid, token = user.get('uid'), user.get('idToken')
     st.button('← Back to workspace', key='library_back', on_click=navigate_to, args=('workspace',))
     st.html(LIBRARY_HERO)
-    if not uid or not token:
+    if not uid:
         st.info('Sign in to organize your saved documents.')
         return
-    try:
-        folders = library.list_folders(uid, token)
-        docs = library.list_saved_documents(uid, token)
-    except Exception:
-        st.error('Could not load the subject library. Check your connection and account permissions, then retry.')
-        if st.button('Retry loading library'):
-            st.rerun()
+    loaded = _load_library(uid, token)
+    if loaded is None:
         return
-    folder_names = {folder['id']: folder['name'] for folder in folders}
-    if 'pending_subject_folder' in st.session_state:
+    token = st.session_state.user['idToken']
+    folders, docs, warnings = loaded
+    if warnings:
+        st.warning(' '.join(warnings))
+        # Clicking a Streamlit button already runs both reads again.
+        st.button('Retry loading library')
+    folder_names = {folder['id']: folder['name'] for folder in folders or []}
+    if folders is not None and 'pending_subject_folder' in st.session_state:
         requested_folder = st.session_state.pop('pending_subject_folder')
         st.session_state[f'folder_browse_{uid}'] = requested_folder if requested_folder in folder_names else ''
     with st.container(key="library_subject_zone"):
         picker, counts = st.columns([1, 1.6], vertical_alignment="center")
-        folder_id = picker.selectbox('Browse subject', [''] + list(folder_names), format_func=lambda value: folder_names.get(value, 'Unfiled'), key=f'folder_browse_{uid}')
-        folder_docs = [doc for doc in docs if doc.get('folder_id', '') == folder_id]
+        if folders is None:
+            folder_id = None
+            folder_name = 'All documents'
+            picker.markdown('**All documents**')
+            folder_docs = docs or []
+        else:
+            folder_id = picker.selectbox('Browse subject', [''] + list(folder_names), format_func=lambda value: folder_names.get(value, 'Unfiled'), key=f'folder_browse_{uid}')
+            folder_name = folder_names.get(folder_id, 'Unfiled')
+            folder_docs = [doc for doc in docs or [] if doc.get('folder_id', '') == folder_id]
         counts.html(f"""
             <div class="library-counts">
-              <div>{_BOOK_ICON}<strong>{len(folder_docs)}</strong><span>In this subject</span></div>
-              <div>{_DOCUMENTS_ICON}<strong>{len(docs)}</strong><span>All documents</span></div>
-              <div>{_FOLDER_ICON}<strong>{len(folders)}</strong><span>Folders</span></div>
+              <div>{_BOOK_ICON}<strong>{len(folder_docs) if docs is not None and folders is not None else '—'}</strong><span>In this subject</span></div>
+              <div>{_DOCUMENTS_ICON}<strong>{len(docs) if docs is not None else '—'}</strong><span>All documents</span></div>
+              <div>{_FOLDER_ICON}<strong>{len(folders) if folders is not None else '—'}</strong><span>Folders</span></div>
             </div>
         """)
     files_tab, paper_tab = st.tabs([':material/auto_stories: Course materials', ':material/assignment: Practice paper'])
@@ -108,7 +159,7 @@ def render_library(api_key):
             with st.expander('＋ Create a subject folder', expanded=not bool(folders)):
                 with st.form('create_subject_folder'):
                     name = st.text_input('Subject name', max_chars=80, placeholder='e.g. Quantum Computing')
-                    if st.form_submit_button('Create folder'):
+                    if st.form_submit_button('Create folder', disabled=folders is None):
                         if name.strip().casefold() in {n.casefold() for n in folder_names.values()}:
                             st.warning('A folder with this name already exists.')
                         else:
@@ -120,9 +171,9 @@ def render_library(api_key):
                                 st.rerun()
             with st.expander('Organize documents'):
                 st.caption('Move documents into the selected subject. Choose Unfiled to take them out of a folder.')
-                doc_lookup = {doc['id']: doc for doc in docs}
-                move_ids = st.multiselect('Documents to move', list(doc_lookup), format_func=lambda value: doc_lookup[value].get('title', value), key=f'move_docs_{uid}_{folder_id}')
-                if st.button('Move to selected folder', disabled=not move_ids):
+                doc_lookup = {doc['id']: doc for doc in docs or []}
+                move_ids = st.multiselect('Documents to move', list(doc_lookup), format_func=lambda value: doc_lookup[value].get('title', value), key=f'move_docs_{uid}_{folder_id}', disabled=bool(warnings))
+                if st.button('Move to selected folder', disabled=bool(warnings) or not move_ids):
                     try:
                         library.move_documents(uid, token, move_ids, folder_id)
                     except Exception:
@@ -131,7 +182,9 @@ def render_library(api_key):
                         st.rerun()
         with browse, st.container(key="library_browse_zone"):
             st.html('<h2 class="library-title"><span aria-hidden="true">02</span>Bookshelf</h2>')
-            if not folder_docs:
+            if docs is None:
+                st.caption('Documents unavailable. Retry loading the library above.')
+            elif not folder_docs:
                 st.info('This folder is empty. Save an analysis first, then use Organize documents to move it here.')
             search = st.text_input('Find a course material', placeholder='Search document titles…', key=f'library_search_{uid}_{folder_id}', label_visibility='collapsed', icon=':material/search:')
             visible_docs = [doc for doc in folder_docs if search.casefold() in doc.get('title', '').casefold()]
@@ -141,8 +194,6 @@ def render_library(api_key):
                 st.info('No matching titles. Try a different search.')
             shelf_view = st.radio('Material view', ['Flowing shelf', 'Card grid'], horizontal=True, key='material_view', label_visibility='collapsed')
             if shelf_view == 'Flowing shelf' and visible_docs:
-                from pathlib import Path
-                import streamlit.components.v1 as components
                 carousel = components.declare_component('material_carousel', path=str(Path(__file__).with_name('material_carousel')))
                 metadata = []
                 for doc in visible_docs:
@@ -220,7 +271,7 @@ def render_library(api_key):
                             text = 'Paper ready' if done == total else f'Question {done + 1} of {total}' + (f' · correcting attempt {attempt + 1}' if attempt else '')
                             progress.progress(done / total, text=text)
                         questions = library.generate_paper([candidates[x] for x in source_ids], api_key, language, mcq_count, short_count, on_progress=show_progress)
-                    st.session_state[paper_key] = {'id': uuid.uuid4().hex, 'folder': folder_names.get(folder_id, 'Unfiled'), 'sources': {x: candidates[x].get('title', x) for x in source_ids}, 'questions': questions, 'answers': {}, 'grades': None}
+                    st.session_state[paper_key] = {'id': uuid.uuid4().hex, 'folder': folder_name, 'sources': {x: candidates[x].get('title', x) for x in source_ids}, 'questions': questions, 'answers': {}, 'grades': None}
                 except Exception as exc:
                     st.error(str(exc) if isinstance(exc, ValueError) else 'Paper generation failed. Please retry; no existing work was replaced.')
                 else:

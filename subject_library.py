@@ -1,11 +1,22 @@
 """Authenticated subject-folder storage and validated mixed-paper generation."""
 import json
+import logging
+import time
 import uuid
+import urllib.error
 import urllib.parse
 import urllib.request
 
 ROOT = 'https://firestore.googleapis.com/v1/projects/fyp1-2772c/databases/(default)/documents'
 NAME = 'projects/fyp1-2772c/databases/(default)/documents'
+
+
+def transient_error(error):
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code in (408, 500, 502, 503, 504)
+    if isinstance(error, urllib.error.URLError):
+        error = error.reason
+    return isinstance(error, (ConnectionError, TimeoutError))
 
 
 def request_json(url, token, method='GET', payload=None):
@@ -14,8 +25,46 @@ def request_json(url, token, method='GET', payload=None):
     request = urllib.request.Request(url, method=method, headers={
         'Authorization': f'Bearer {token}', 'Content-Type': 'application/json'},
         data=json.dumps(payload).encode() if payload is not None else None)
-    with urllib.request.urlopen(request, timeout=20) as response:
-        return json.load(response)
+    # Retry a transient read once. A failed write may already have been applied.
+    for attempt in range(2):
+        try:
+            with urllib.request.urlopen(request, timeout=20) as response:
+                return json.load(response)
+        except OSError as error:
+            if method != 'GET' or attempt or not transient_error(error):
+                raise
+            time.sleep(0.4)
+
+
+def load_library(uid, token):
+    """Keep independent reads usable. None means unavailable, [] means empty."""
+    warnings = []
+
+    def read_section(label, read):
+        try:
+            return read(uid, token)
+        except Exception as error:
+            status = getattr(error, 'code', None)
+            if isinstance(error, urllib.error.HTTPError) and status == 401:
+                raise
+            # Never log request headers, document data or the account path.
+            logging.getLogger(__name__).warning('Library %s: %s (%s)', label, type(error).__name__, status)
+            if status == 403:
+                reason = 'Firestore denied access (403).'
+            elif status == 429:
+                reason = 'Too many requests. Try again later.'
+            elif status:
+                reason = f'Service returned HTTP {status}. Please retry.'
+            elif isinstance(error, (urllib.error.URLError, ConnectionError, TimeoutError)):
+                reason = 'Connection failed. Please retry.'
+            else:
+                reason = 'Could not read the saved data. Please retry.'
+            warnings.append(f'{label}: {reason}')
+            return None
+
+    folders = read_section('Folders', list_folders)
+    docs = read_section('Documents', list_saved_documents)
+    return folders, docs, warnings
 
 
 def list_folders(uid, token):

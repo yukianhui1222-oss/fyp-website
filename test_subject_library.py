@@ -1,6 +1,8 @@
 """Offline tests for folder writes, paper validation and full submission flow."""
 import copy
 import unittest
+from io import BytesIO
+from urllib.error import HTTPError
 from unittest.mock import patch
 from streamlit.testing.v1 import AppTest
 import subject_library as lib
@@ -11,6 +13,73 @@ QUESTIONS = [
 ]
 
 class LibraryTests(unittest.TestCase):
+    def library_app(self):
+        return AppTest.from_string("""
+import streamlit as st
+from subject_library_ui import render_library
+st.session_state.setdefault('user', {'uid': 'test', 'idToken': 'original'})
+render_library('offline-key')
+""", default_timeout=25)
+
+    def test_folder_denied_still_shows_filed_documents_then_retry_recovers(self):
+        denied = HTTPError('offline', 403, 'Private error', {}, None)
+        doc = dict(id='d1', title='Lecture 1', folder_id='physics')
+        with patch.object(lib, 'list_folders', side_effect=[denied, [dict(id='physics', name='Physics')]]), \
+                patch.object(lib, 'list_saved_documents', return_value=[doc]):
+            app = self.library_app()
+            app.session_state['pending_subject_folder'] = 'physics'
+            app.session_state['material_view'] = 'Card grid'
+            app.run()
+            self.assertFalse(app.exception)
+            self.assertIn('403', app.warning[0].value)
+            self.assertNotIn('Private error', app.warning[0].value)
+            self.assertTrue(app.button(key='folder_open_d1'))
+            self.assertTrue(next(b for b in app.button if b.label == 'Move to selected folder').disabled)
+            next(b for b in app.button if b.label == 'Retry loading library').click().run()
+            self.assertFalse(app.exception)
+            self.assertFalse(app.warning)
+            self.assertEqual(app.selectbox(key='folder_browse_test').value, 'physics')
+
+    def test_documents_timeout_preserves_folders_and_paper(self):
+        with patch.object(lib, 'list_folders', return_value=[dict(id='f', name='Physics')]), \
+                patch.object(lib, 'list_saved_documents', side_effect=TimeoutError):
+            app = self.library_app()
+            app.session_state['subject_paper_test'] = dict(id='draft', folder='Physics', sources={'d1':'A', 'd2':'B'},
+                questions=QUESTIONS, answers={'q2':'My notes'}, grades=None)
+            app.run()
+            self.assertFalse(app.exception)
+            self.assertIn('Documents', app.warning[0].value)
+            self.assertIn('Physics', app.selectbox(key='folder_browse_test').options)
+            self.assertEqual(app.text_area[0].value, 'My notes')
+            self.assertFalse(any('empty' in notice.value for notice in app.info))
+
+    def test_expired_session_renews_for_same_owner_only(self):
+        expired = HTTPError('offline', 401, 'Expired', {}, None)
+        with patch.object(lib, 'list_folders', side_effect=[expired, [], expired]), \
+                patch.object(lib, 'list_saved_documents', return_value=[]) as docs, \
+                patch('subject_library_ui.components.declare_component') as component:
+            component.return_value.side_effect = [None, dict(uid='test', idToken='renewed'), dict(uid='other', idToken='wrong')]
+            app = self.library_app().run()
+            self.assertIn('Refreshing', app.info[0].value)
+            app.run()
+            self.assertFalse(app.exception)
+            self.assertEqual(app.session_state.user['idToken'], 'renewed')
+            docs.assert_called_once_with('test', 'renewed')
+            app.run()
+            self.assertFalse(app.exception)
+            self.assertTrue(app.warning)
+            self.assertEqual(app.session_state.user['idToken'], 'renewed')
+            self.assertEqual(docs.call_count, 1)
+
+    def test_retry_only_transient_reads(self):
+        with patch('subject_library.time.sleep'), patch('subject_library.urllib.request.urlopen',
+                side_effect=[TimeoutError(), BytesIO(b'{}'), TimeoutError()]) as request:
+            self.assertEqual(lib.list_folders('u', 'token'), [])
+            self.assertEqual(request.call_count, 2)
+            with self.assertRaises(TimeoutError):
+                lib.create_folder('u', 'token', 'Physics')
+            self.assertEqual(request.call_count, 3)
+
     def test_move_is_atomic_and_preserves_content(self):
         with patch.object(lib, 'request_json') as request:
             lib.move_documents('u', 'token', ['d1', 'd2'], 'f')
