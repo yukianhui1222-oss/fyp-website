@@ -144,23 +144,6 @@ div[data-testid="stPopoverBody"] .st-key-nav_logout_button button p { color: #b8
 .lb-standing > div > span { display: block; color: #68718a; font-size: 0.9rem; margin-bottom: 7px; }
 .lb-standing strong { color: #62508b; font-size: 1.4rem; font-weight: 650; }
 .lb-standing-message { color: #77529e; font-size: 0.9rem; line-height: 1.6; }
-.lb-list { background: #ffffff; border: 1px solid #e2def2; border-radius: 16px; overflow: hidden; }
-.lb-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 22px; }
-.lb-list-heading h2 { color: #393c5a !important; font-size: 1.08rem !important; font-weight: 650 !important; padding: 0 !important; margin: 0 !important; }
-.lb-list-heading > span { color: #68718a; font-size: 0.9rem; border: 1px solid #e2def2; border-radius: 99px; padding: 6px 10px; }
-.lb-table-scroll { overflow-x: auto; }
-.lb-table { border-collapse: collapse; width: 100%; text-align: left; white-space: nowrap; }
-.lb-table th { background: #f4f1fb; color: #6b5f83; font-size: 0.9rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; padding: 13px 20px; border: none; }
-.lb-table td { padding: 14px 20px; color: #626b80; font-size: 0.9rem; border: 0; border-bottom: 1px solid #eeecf6; }
-.lb-table tr:last-child td { border-bottom: none; }
-.lb-table tr:hover td { background: #f7f5fd; }
-.lb-user { display: flex; align-items: center; gap: 12px; color: #393c5a; white-space: normal; min-width: 160px; overflow-wrap: anywhere; }
-.lb-user > span:nth-child(2) { max-width: 260px; }
-.lb-table td.lb-points { color: #7852aa; font-weight: 650; }
-.lb-points small { font-weight: 500; font-size: 0.9rem; color: #737089; }
-.lb-current-row td { background: #f0eafa; }
-.lb-current-row td:first-child { box-shadow: inset 3px 0 #9a75ca; }
-.lb-you { background: #e1d5f4; color: #654391; padding: 3px 7px; border-radius: 5px; font-size: 0.9rem; }
 .lb-empty { padding: 60px 20px; text-align: center; }
 .lb-empty > span { font-size: 2.5rem; color: #a078cf; }
 .lb-empty h2 { color: #484065 !important; font-size: 1.5rem !important; }
@@ -197,7 +180,6 @@ div[data-testid="stPopoverBody"] .st-key-nav_logout_button button p { color: #b8
 [data-testid="stMarkdownContainer"] [style*="font-size:0."] { font-size: .95rem !important; font-weight: 600 !important; }
 .lb-plinth strong { line-height: 1.3; }
 .lb-place-label, .lb-quiz-count { line-height: 1.5; }
-.lb-table th, .lb-table td { font-weight: 600; }
 .lb-section-bar, .lb-standing > div > span,
 .lb-list-heading > span { font-weight: 600; }
 @media (max-width: 640px) {
@@ -653,10 +635,8 @@ div[class*="st-key-page_view_"] :is(.lb-heading,.library-hero,.quiz-answer-headi
 }
 div[class*="st-key-page_view_"] :is(.lb-eyebrow,.quiz-kicker,.library-section-label,.home-section-kicker,.recent-doc-heading) { color:var(--accent) !important; letter-spacing:.12em; }
 div[class*="st-key-page_view_"] :is(.home-section-icon,.recent-doc-icon,.subject-context-icon,.question-number) { background:#d9f3ec !important; color:#106758 !important; box-shadow:0 2px #b7ded4; transform:none; }
-div[class*="st-key-page_view_"] :is(.lb-current-row,.subject-context,.accuracy-container,.paper-blueprint) { background:#eff8f6 !important; border-color:#cde6de !important; color:var(--ink) !important; }
-div[class*="st-key-page_view_"] :is(.lb-table,.material-file) { border-color:var(--line) !important; box-shadow:var(--lift) !important; }
-div[class*="st-key-page_view_"] .lb-table th { background:#edf3f7 !important; color:var(--muted) !important; }
-div[class*="st-key-page_view_"] .lb-table tbody tr:hover { background:#f2f8fa !important; }
+div[class*="st-key-page_view_"] :is(.subject-context,.accuracy-container,.paper-blueprint) { background:#eff8f6 !important; border-color:#cde6de !important; color:var(--ink) !important; }
+div[class*="st-key-page_view_"] .material-file { border-color:var(--line) !important; box-shadow:var(--lift) !important; }
 div[class*="st-key-page_view_"] div[data-testid="stButton"] button:is([data-testid="stBaseButton-primary"],[data-testid="baseButton-primary"]),
 div[class*="st-key-page_view_"] .st-key-main_start_analysis_btn button {
  background:var(--accent) !important; border-radius:12px !important; box-shadow:0 3px 8px #5c46b920 !important;

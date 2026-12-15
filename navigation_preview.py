@@ -17,7 +17,7 @@ DOC = dict(id='navigation-doc', title='Navigation sample notes', filename='Navig
 QUESTIONS = [dict(question='What do plants convert?', options=['Light', 'Stone', 'Metal', 'Plastic'], correct_answer='Light', explanation='Plants use light energy.', topic='Plants'), dict(question='What absorbs light?', options=['Chlorophyll', 'Stone', 'Metal', 'Plastic'], correct_answer='Chlorophyll', explanation='Chlorophyll absorbs light.', topic='Plants')]
 initialize_models = lambda: True
 fetch_saved_summaries = lambda *a, **k: ([DOC.copy()], None)
-fetch_leaderboard = lambda *a, **k: ([], None)
+fetch_leaderboard = lambda *a, **k: (st.session_state.get('_preview_ranks', []), None)
 fetch_quiz_attempts = lambda *a, **k: ([dict(attempt_id='previous-attempt', date='2026-09-24T00:00:00Z', topic=DOC['title'], difficulty='Medium', score=1, total_questions=2, duration_seconds=60, answers=[dict(q, user_answer='Stone', is_correct=False) for q in copy.deepcopy(QUESTIONS)])], None)
 fetch_user_progression = lambda *a, **k: ({}, None)
 fetch_user_details = lambda *a, **k: ({'uid':'navigation-user','name':'Navigation Tester'}, None)

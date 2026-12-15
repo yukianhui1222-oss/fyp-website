@@ -56,6 +56,30 @@ class NavigationTests(unittest.TestCase):
         self.click('toggle_navigation', 'home')
         self.click('rail_subjects', 'library')
 
+    def test_leaderboard_ranks_and_relative_xp(self):
+        def rankings():
+            return next(e.proto.body for e in self.app.get('html') if '<table class="lb-table"' in e.proto.body)
+
+        users = [
+            dict(user_id='navigation-user' if i == 1 else str(i), username=name,
+                 total_points=points, completed_quizzes=1, last_updated='2026-09-09T00:00:00Z')
+            for i, (name, points) in enumerate([('Alex', 785), ('A & B', 420), ('Sam', 100), ('Kai', 0)])
+        ]
+        self.app.session_state['_preview_ranks'] = users
+        self.click('rail_ranking', 'leaderboard')
+        table = rankings()
+        self.assertEqual(table.count('class="lb-current-row"'), 1)
+        self.assertIn('A &amp; B</span><span class="lb-you">You</span>', table)
+        self.assertIn('lb-place-2">2</span>', table)
+        self.assertIn('#04', table)
+        self.assertIn('<meter min="0" max="785" value="420"', table)
+        self.assertEqual(table.count('<meter '), 3)
+
+        self.app.session_state['_preview_ranks'] = [dict(user, total_points=0) for user in users]
+        self.app.run()
+        self.assertRoute('leaderboard')
+        self.assertNotIn('<meter ', rankings())
+
     def test_home_documents_and_settings_popovers(self):
         def popover(label):
             return next(p for p in self.app.get('popover') if p.proto.popover.label == label)

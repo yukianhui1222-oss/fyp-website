@@ -1075,13 +1075,15 @@ def render_leaderboard_view():
                     continue
                 u = leaderboard_data[i]
                 name = escape(str(u.get("username") or "Learner"))
-                podium.append(f'<div class="lb-contender lb-place-{i+1}">{avatar(u)}<div class="lb-contender-name">{name}</div><div class="lb-plinth"><span class="lb-medal">{["🥇", "🥈", "🥉"][i]}</span><span class="lb-place-label">#{i+1} · { ["Champion", "Runner-up", "Third place"][i]}</span><strong>{u["total_points"]:,}<small>XP</small></strong><span class="lb-quiz-count">{u["completed_quizzes"]} quizzes completed</span></div></div>')
+                quiz_label = "quiz" if u["completed_quizzes"] == 1 else "quizzes"
+                podium.append(f'<div class="lb-contender lb-place-{i+1}">{avatar(u)}<div class="lb-contender-name">{name}</div><div class="lb-plinth"><span class="lb-medal">{["🥇", "🥈", "🥉"][i]}</span><span class="lb-place-label">#{i+1} · { ["Champion", "Runner-up", "Third place"][i]}</span><strong>{u["total_points"]:,}<small>XP</small></strong><span class="lb-quiz-count">{u["completed_quizzes"]} {quiz_label} completed</span></div></div>')
             st.markdown('<div class="lb-podium">'+''.join(podium)+'</div>', unsafe_allow_html=True)
         else:
             st.markdown('<div class="lb-empty"><span>✦</span><h2>The podium is waiting</h2><p>Complete a quiz and become the first learner on the board.</p></div>', unsafe_allow_html=True)
 
         st.markdown(f'<div class="lb-standing"><div><span>Your rank</span><strong>{rank_label}</strong></div><div><span>Your total XP</span><strong>{current.get("total_points", 0):,}</strong></div><div><span>Quizzes completed</span><strong>{current.get("completed_quizzes", 0)}</strong></div><div class="lb-standing-message">{standing}</div></div>', unsafe_allow_html=True)
         rows = []
+        top_xp = leaderboard_data[0]["total_points"] if leaderboard_data else 0
         for i, u in enumerate(leaderboard_data):
             stamp = str(u.get("last_updated") or "")
             try:
@@ -1091,9 +1093,31 @@ def render_leaderboard_view():
             is_current = u["user_id"] == uid
             row_class = ' class="lb-current-row"' if is_current else ''
             you = '<span class="lb-you">You</span>' if is_current else ''
-            rows.append(f'<tr{row_class}><td>#{i+1:02d}</td><td><div class="lb-user">{avatar(u)}<span>{escape(str(u.get("username") or "Learner"))}</span>{you}</div></td><td class="lb-points">{u["total_points"]:,} <small>XP</small></td><td>{u["completed_quizzes"]}</td><td>{escape(date)}</td></tr>')
-        table = '<div class="lb-table-scroll" role="region" aria-label="Leaderboard rankings" tabindex="0"><table class="lb-table"><thead><tr><th scope="col">Rank</th><th scope="col">Learner</th><th scope="col">Total XP</th><th scope="col">Quizzes</th><th scope="col">Last updated</th></tr></thead><tbody>'+''.join(rows)+'</tbody></table></div>' if rows else '<div class="lb-no-rankings">No rankings yet.</div>'
-        st.markdown(f'<div class="lb-list"><div class="lb-list-heading"><h2>Top learners</h2><span>{len(leaderboard_data)} ranked learners</span></div>{table}</div>', unsafe_allow_html=True)
+            rank = i + 1
+            rank_text = str(rank) if rank <= 3 else f"#{rank:02d}"
+            marker = f'lb-rank lb-place-{rank}' if rank <= 3 else 'lb-rank'
+            name = escape(str(u.get("username") or "Learner"))
+            xp = u["total_points"]
+            quizzes = u["completed_quizzes"]
+            bar = (f'<meter min="0" max="{top_xp}" value="{xp}" aria-hidden="true"></meter>'
+                   if top_xp > 0 and xp > 0 else '')
+            rows.append(
+                f'<tr{row_class}><td><span class="{marker}">{rank_text}</span></td>'
+                f'<td><div class="lb-user">{avatar(u)}<span>{name}</span>{you}</div></td>'
+                f'<td class="lb-points"><div><span>{xp:,} <small>XP</small></span>{bar}</div></td>'
+                f'<td class="lb-count">{quizzes:,}<span> {"quiz" if quizzes == 1 else "quizzes"}</span></td>'
+                f'<td class="lb-date">{escape(date)}</td></tr>'
+            )
+        table = (
+            '<table class="lb-table" aria-label="Leaderboard rankings"><thead><tr>'
+            '<th scope="col">Rank</th><th scope="col">Learner</th><th scope="col">Total XP</th>'
+            '<th scope="col">Quizzes</th><th scope="col">Last updated</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table>'
+        ) if rows else '<div class="lb-no-rankings">No rankings yet.</div>'
+        st.html(
+            '<div class="lb-list"><div class="lb-list-heading"><h2>Top <em>learners</em></h2>'
+            f'<span>{len(rows)} {"learner" if len(rows) == 1 else "learners"}</span></div>{table}</div>'
+        )
     if st.button("← Back to Home", key="lbl_back_home_btn"):
         st.session_state.leaderboard_active = False
         st.rerun()
