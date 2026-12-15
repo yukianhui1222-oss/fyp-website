@@ -21,6 +21,27 @@ st.session_state.setdefault('user', {'uid': 'test', 'idToken': 'original'})
 render_library('offline-key')
 """, default_timeout=25)
 
+    def test_paper_folder_selection_only_generates_from_checked_documents(self):
+        docs = [dict(id=str(i), title=f'Lesson_{i}', summary='Notes') for i in range(14)]
+        with patch.object(lib, 'list_folders', return_value=[]), \
+                patch.object(lib, 'list_saved_documents', return_value=docs), \
+                patch.object(lib, 'generate_paper', return_value=[dict(q, sources=['13']) for q in QUESTIONS]) as generate:
+            app = self.library_app().run()
+            self.assertEqual(sum(c.value for c in app.checkbox), 14)
+            next(b for b in app.button if b.label == 'Clear all').click().run()
+            self.assertFalse(any(c.value for c in app.checkbox))
+            self.assertTrue(next(b for b in app.button if b.label == 'Generate mixed paper').disabled)
+            next(b for b in app.button if b.label == 'Select all').click().run()
+            self.assertEqual(sum(c.value for c in app.checkbox), 14)
+            next(b for b in app.button if b.label == 'Clear all').click().run()
+            app.checkbox(key='paper_source_test__13').check().run()
+            self.assertFalse(app.exception)
+            generate.assert_not_called()
+            next(b for b in app.button if b.label == 'Generate mixed paper').click().run()
+            self.assertFalse(app.exception)
+            self.assertEqual(generate.call_args.args[0], [docs[13]])
+            self.assertEqual(app.session_state['subject_paper_test']['sources'], {'13': 'Lesson_13'})
+
     def test_folder_denied_still_shows_filed_documents_then_retry_recovers(self):
         denied = HTTPError('offline', 403, 'Private error', {}, None)
         doc = dict(id='d1', title='Lecture 1', folder_id='physics')

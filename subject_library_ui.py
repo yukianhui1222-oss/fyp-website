@@ -127,6 +127,69 @@ def discard_session_paper(paper_key):
     st.session_state.pop(paper_key, None)
 
 
+def _paper_sources(candidates, uid, folder_id):
+    keys = {doc_id: f'paper_source_{uid}_{folder_id}_{doc_id}' for doc_id in candidates}
+    if not keys:
+        st.caption('No materials available. Choose another subject or add documents in Course materials.')
+        return []
+    for key in keys.values():
+        st.session_state.setdefault(key, True)
+    count = sum(st.session_state[key] for key in keys.values())
+    with st.container(key='paper_selection_bar', horizontal=True, vertical_alignment='center'):
+        st.html(f'<span class="paper-selected-count">{count} of {len(keys)} selected</span>')
+        for label, checked in [('Select all', True), ('Clear all', False)]:
+            st.button(label, key=f'paper_bulk_{checked}', disabled=count == (len(keys) if checked else 0),
+                      on_click=st.session_state.update, args=(dict.fromkeys(keys.values(), checked),))
+    selected = []
+    with st.container(key='paper_folders', horizontal=True):
+        for doc_id, key in keys.items():
+            title = str(candidates[doc_id].get('title') or doc_id).replace('_', ' ')
+            if st.checkbox(title, key=key):
+                selected.append(doc_id)
+    return selected
+
+
+@st.fragment
+def _paper_builder(uid, folder_id, folder_name, folder_docs, api_key):
+    # Selection and question settings stay local until a paper is generated.
+    paper_key = f'subject_paper_{uid}'
+    candidates = {doc['id']: doc for doc in folder_docs}
+    with st.container(key='paper_builder', horizontal=True, gap='medium'):
+        with st.container(key='paper_materials'):
+            with st.expander('Select course materials', expanded=True):
+                source_ids = _paper_sources(candidates, uid, folder_id)
+        with st.container(key='paper_design'):
+            st.html('<h3 class="paper-design-heading">Design your paper</h3>')
+            mc_col, short_col = st.columns(2)
+            mcq_count = mc_col.selectbox('Multiple choice', [4, 6, 8])
+            short_count = short_col.selectbox('Short answer', [2, 3, 4])
+            language = st.selectbox('Paper language', ['English', 'Chinese', 'Malay'])
+            st.html(f"""
+                <div class="paper-blueprint">
+                  <div><small>Multiple choice</small><strong>{mcq_count} questions</strong><span>2 marks each</span></div>
+                  <div><small>Short answer</small><strong>{short_count} questions</strong><span>10 marks each</span></div>
+                  <div><small>Total</small><strong>{mcq_count * 2 + short_count * 10} marks</strong>
+                    <span>{len(source_ids)} source document{"" if len(source_ids) == 1 else "s"}</span>
+                  </div>
+                </div>
+            """)
+            if st.button('Generate mixed paper', type='primary', use_container_width=True, disabled=not source_ids or not api_key):
+                try:
+                    with st.spinner('Building a paper across your course materials…'):
+                        progress = st.progress(0, text='Preparing questions…')
+                        def show_progress(done, total, attempt):
+                            text = 'Paper ready' if done == total else f'Question {done + 1} of {total}' + (f' · correcting attempt {attempt + 1}' if attempt else '')
+                            progress.progress(done / total, text=text)
+                        questions = library.generate_paper([candidates[x] for x in source_ids], api_key, language, mcq_count, short_count, on_progress=show_progress)
+                    st.session_state[paper_key] = {'id': uuid.uuid4().hex, 'folder': folder_name, 'sources': {x: candidates[x].get('title', x) for x in source_ids}, 'questions': questions, 'answers': {}, 'grades': None}
+                except Exception as exc:
+                    st.error(str(exc) if isinstance(exc, ValueError) else 'Paper generation failed. Please retry; no existing work was replaced.')
+                else:
+                    st.rerun()
+            if not api_key:
+                st.info('Configure the AI API key to generate and mark papers.')
+
+
 def _renew_session(uid):
     # The browser owns the Firebase session. Only request a new ID token for
     # the same account, never a password or a long-lived refresh credential.
@@ -265,9 +328,7 @@ def render_library(api_key):
         paper = st.session_state.get(paper_key)
         heading = 'Build a paper' if not paper else ('Review your answers' if paper.get('grades') else 'Your practice paper')
         st.html(f'<h2 class="library-title"><span aria-hidden="true">✦</span>{heading}</h2>')
-        if not paper:
-            st.caption('Choose materials from this subject. You can save a draft or keep a marked copy for revision.')
-        with st.expander('Saved papers · Continue or review'):
+        with st.expander('Saved papers · Continue or review', icon=':material/history:'):
             if st.button('Load saved papers', key='load_saved_papers'):
                 try:
                     st.session_state[f'saved_papers_{uid}'] = library.list_papers(uid, token)
@@ -283,41 +344,8 @@ def render_library(api_key):
                 st.caption(f"{saved.get('folder', 'Subject')} · {status} · {row['updated_at'][:16].replace('T', ' ')} UTC")
                 st.button('Open saved paper', key=f"restore_{saved['id']}", disabled=not replace_allowed, on_click=restore_saved_paper, args=(paper_key, saved))
         if not paper:
-            candidates = {doc['id']: doc for doc in folder_docs}
-            with st.expander('1 · Select course materials', expanded=True):
-                source_ids = [doc_id for doc_id, doc in candidates.items() if st.checkbox(doc.get('title', doc_id), value=True, key=f'paper_source_{uid}_{folder_id}_{doc_id}')]
-                st.caption(f'{len(source_ids)} of {len(candidates)} documents selected')
-            st.markdown('#### 2 · Design your paper')
-            mc_col, short_col, lang_col = st.columns(3)
-            mcq_count = mc_col.selectbox('Multiple-choice questions', [4, 6, 8])
-            short_count = short_col.selectbox('Short-answer questions', [2, 3, 4])
-            language = lang_col.selectbox('Paper language', ['English', 'Chinese', 'Malay'])
-            st.html(f"""
-                <div class="paper-blueprint">
-                  <div><small>Multiple choice</small><strong>{mcq_count} questions</strong><span>2 marks each</span></div>
-                  <div><small>Short answer</small><strong>{short_count} questions</strong><span>10 marks each</span></div>
-                  <div><small>Total</small><strong>{mcq_count * 2 + short_count * 10} marks</strong>
-                    <span>{len(source_ids)} source document{"" if len(source_ids) == 1 else "s"}</span>
-                  </div>
-                </div>
-            """)
-            if st.button('Generate mixed paper', type='primary', disabled=not source_ids or not api_key):
-                try:
-                    with st.spinner('Building a paper across your course materials…'):
-                        progress = st.progress(0, text='Preparing questions…')
-                        def show_progress(done, total, attempt):
-                            text = 'Paper ready' if done == total else f'Question {done + 1} of {total}' + (f' · correcting attempt {attempt + 1}' if attempt else '')
-                            progress.progress(done / total, text=text)
-                        questions = library.generate_paper([candidates[x] for x in source_ids], api_key, language, mcq_count, short_count, on_progress=show_progress)
-                    st.session_state[paper_key] = {'id': uuid.uuid4().hex, 'folder': folder_name, 'sources': {x: candidates[x].get('title', x) for x in source_ids}, 'questions': questions, 'answers': {}, 'grades': None}
-                except Exception as exc:
-                    st.error(str(exc) if isinstance(exc, ValueError) else 'Paper generation failed. Please retry; no existing work was replaced.')
-                else:
-                    paper = st.session_state[paper_key]
-            if not api_key:
-                st.info('Configure the AI API key to generate and mark papers.')
-            if not paper:
-                return
+            _paper_builder(uid, folder_id, folder_name, folder_docs, api_key)
+            return
         st.markdown(f'#### {paper["folder"]} · Practice paper')
         with st.expander('Source materials'):
             for title in paper['sources'].values():
