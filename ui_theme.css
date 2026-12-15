@@ -463,22 +463,6 @@ div[data-testid="stPopoverBody"] .st-key-nav_logout_button button p { color: #b8
  .quiz-journey { font-size: .75rem; }
 }
 
-/* A compact empty-state guide helps new learners choose their next step. */
-.st-key-home_learning_guide { margin-top: 28px; }
-.learning-guide-heading { margin-bottom: 20px; }
-.learning-guide-heading > span { color: #786799; letter-spacing: .12em; font-size: .75rem; font-weight: 700; }
-.learning-guide-heading h2 { font-size: clamp(1.2rem, 2.5vw, 1.6rem) !important; font-weight: 650 !important; color: #343448 !important; margin: 8px 0 0; padding: 0 !important; }
-.learning-route { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-bottom: 20px; }
-.learning-route article { padding: 24px; background: #ffffffb8; border: 1px solid #e4def0; border-radius: 18px; display: flex; flex-direction: column; align-items: flex-start; }
-.route-number { width: 38px; height: 38px; display: grid; place-items: center; background: #eee6fa; color: #74559e; font-weight: 700; border-radius: 12px; margin-bottom: 16px; }
-.learning-route article:nth-child(2) .route-number { background: #e2effb; color: #426c93; }
-.learning-route article:nth-child(3) .route-number { background: #def1e8; color: #3e7961; }
-.learning-route h3 { font-size: 1.1rem !important; font-weight: 700 !important; color: #36374a !important; margin: 0 0 10px; padding: 0 !important; }
-.learning-route p { font-size: 1rem; color: #606779; line-height: 1.7; margin: 0 0 18px; }
-.route-tag { margin-top: auto; font-size: .8rem; color: #6f627f; border-top: 1px solid #e9e5ef; padding-top: 12px; width: 100%; }
-@media (max-width: 700px) { .learning-route { grid-template-columns: 1fr; gap: 12px; } .learning-route article { padding: 20px; } }
-
-
 .st-key-flashcard_face { background: linear-gradient(135deg, #f4effc, #edf6fc) !important; border: 1px solid #d9cdea !important; border-radius: 20px !important; padding: 28px !important; min-height: 200px; }
 .st-key-flashcard_face [data-testid="stMarkdownContainer"] p { font-size: 1.1rem !important; line-height: 1.8 !important; }
 
@@ -547,10 +531,6 @@ div[data-testid="stPopoverBody"] .st-key-nav_logout_button button p { color: #b8
 .home-section-icon { display: grid; place-items: center; width: 48px; height: 48px; flex-shrink: 0; border-radius: 14px; background: #e9dff6; color: #7b5da0; font-size: 1.5rem; }
 .home-section-kicker { color: #79638e; font-size: .72rem; font-weight: 700; letter-spacing: .12em; }
 .home-section-heading h2, .home-section-heading h3 { margin: 5px 0 0 !important; padding: 0 !important; color: #3e3a50 !important; font-size: 1.45rem !important; line-height: 1.35 !important; }
-.st-key-home_learning_guide { margin-top: 36px; padding: 28px !important; background: #eef7f6c9; border: 1px solid #d6e9e3; border-radius: 24px; border-top: 3px solid #bad9ce; }
-.guide-section-heading { margin-bottom: 24px; }
-.guide-section-heading .home-section-icon { background: #dcefe7; color: #527f6d; }
-.guide-section-heading .home-section-kicker { color: #597d70; }
 
 
 /* Subject library uses the existing quiet study palette. */
@@ -672,9 +652,9 @@ div[class*="st-key-page_view_"] :is(.lb-heading,.library-hero,.quiz-answer-headi
  letter-spacing:-.025em; overflow-wrap:anywhere;
 }
 div[class*="st-key-page_view_"] :is(.lb-eyebrow,.quiz-kicker,.library-section-label,.home-section-kicker,.recent-doc-heading) { color:var(--accent) !important; letter-spacing:.12em; }
-div[class*="st-key-page_view_"] :is(.home-section-icon,.recent-doc-icon,.subject-context-icon,.route-number,.question-number) { background:#d9f3ec !important; color:#106758 !important; box-shadow:0 2px #b7ded4; transform:none; }
+div[class*="st-key-page_view_"] :is(.home-section-icon,.recent-doc-icon,.subject-context-icon,.question-number) { background:#d9f3ec !important; color:#106758 !important; box-shadow:0 2px #b7ded4; transform:none; }
 div[class*="st-key-page_view_"] :is(.lb-current-row,.subject-context,.accuracy-container,.paper-blueprint) { background:#eff8f6 !important; border-color:#cde6de !important; color:var(--ink) !important; }
-div[class*="st-key-page_view_"] :is(.lb-table,.material-file,.learning-route article) { border-color:var(--line) !important; box-shadow:var(--lift) !important; }
+div[class*="st-key-page_view_"] :is(.lb-table,.material-file) { border-color:var(--line) !important; box-shadow:var(--lift) !important; }
 div[class*="st-key-page_view_"] .lb-table th { background:#edf3f7 !important; color:var(--muted) !important; }
 div[class*="st-key-page_view_"] .lb-table tbody tr:hover { background:#f2f8fa !important; }
 div[class*="st-key-page_view_"] div[data-testid="stButton"] button:is([data-testid="stBaseButton-primary"],[data-testid="baseButton-primary"]),

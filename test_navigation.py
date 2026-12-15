@@ -322,6 +322,31 @@ class NavigationTests(unittest.TestCase):
         self.click('home_refresh_review', 'home')
         self.assertEqual(self.app.metric[0].value, '2')
 
+    def test_mistake_notebook_filter_reveal_and_reopen(self):
+        def notebook_visible():
+            return any(s.key == 'notebook_topic' for s in self.app.selectbox)
+
+        self.assertFalse(notebook_visible())
+        self.click('open_mistake_notebook', 'home')
+        self.assertEqual(self.app.selectbox(key='notebook_topic').value, 'All documents')
+        # Add a second document so filtering must remove a visible mistake.
+        attempts = self.app.session_state['home_review_attempts_navigation-user']
+        other = dict(topic='Geography', answers=[dict(question='Capital of Italy?', is_correct=False)])
+        self.app.session_state['home_review_attempts_navigation-user'] = attempts + [other]
+        self.app.run()
+        self.assertIn('Geography', self.app.selectbox(key='notebook_topic').options)
+        self.app.selectbox(key='notebook_topic').set_value('Navigation sample notes').run()
+        self.assertEqual(sum(c.label == 'Reveal answer & explanation' for c in self.app.checkbox), 2)
+        self.assertTrue(any('2 questions to review' in e.proto.body for e in self.app.get('html')))
+        self.assertNotIn('Plants use light energy.', [m.value for m in self.app.markdown])
+        self.app.checkbox(key='notebook_reveal_Navigation sample notes_0').check().run()
+        self.assertIn('Light', [s.value for s in self.app.success])
+        self.assertIn('Plants use light energy.', [m.value for m in self.app.markdown])
+        self.click('close_mistake_notebook', 'home')
+        self.assertFalse(notebook_visible())
+        self.click('open_mistake_notebook', 'home')
+        self.assertTrue(notebook_visible())
+
     def test_navigation_css_is_owned(self):
         for name in ['app.py', 'ui_theme.css']:
             source = Path(__file__).with_name(name).read_text(encoding='utf-8')

@@ -1,6 +1,9 @@
 """Subject shortcuts and review queues backed by existing study data."""
+from html import escape
+
 import streamlit as st
 import subject_library as library
+from home_design import notebook_heading, study_guide
 from navigation import navigate_to
 
 
@@ -14,6 +17,48 @@ def mark_reviewed(deck_key, question):
     deck['again'] = [q for q in deck.get('again', []) if q != question]
     if question not in deck.setdefault('known', []):
         deck['known'].append(question)
+
+
+def _render_notebook(owner, attempts, mistakes):
+    # The review queue already fetched this account's history. Opening the
+    # notebook should only change the view, not request the same records again.
+    visible = st.session_state.get('notebook_open_for') == owner
+    with st.container(key='home_notebook'):
+        bar = st.container(key='notebook_bar', horizontal=True, vertical_alignment='center')
+        selected = mistakes
+        if visible and attempts:
+            topics = sorted({str(a.get('topic', 'General')) for a in attempts})
+            topic = st.selectbox('Document', ['All documents'] + topics, key='notebook_topic')
+            if topic != 'All documents':
+                selected = [(a, q) for a, q in mistakes if str(a.get('topic', 'General')) == topic]
+        with bar:
+            st.html(notebook_heading(len(selected) if attempts is not None else None))
+            if visible:
+                st.button('Close', icon=':material/close:', key='close_mistake_notebook',
+                          on_click=st.session_state.pop, args=('notebook_open_for', None))
+            else:
+                st.button('Open notebook', icon=':material/menu_book:', key='open_mistake_notebook',
+                          on_click=st.session_state.update, args=({'notebook_open_for': owner},))
+        if not visible:
+            return
+        if attempts is None:
+            st.warning('Could not load quiz history. Use Refresh in the review queue to try again.')
+            return
+        if not attempts:
+            st.info('Missed questions will appear here after you complete a quiz.')
+            return
+        if not selected:
+            st.info('No saved mistakes for this selection.')
+        for index, (attempt, answer) in enumerate(selected):
+            with st.container(key=f'notebook_item_{index}'):
+                title = escape(str(attempt.get('topic', 'General')))
+                response = escape(str(answer.get('user_answer') or 'Not answered'))
+                st.html(f'<div class="notebook-source"><b>{index + 1:02}</b>{title}</div>')
+                st.markdown(str(answer.get('question', '')))
+                st.html(f'<div class="notebook-answer">Your answer <strong>{response}</strong></div>')
+                if st.checkbox('Reveal answer & explanation', key=f'notebook_reveal_{topic}_{index}'):
+                    st.success(str(answer.get('correct_answer', '')))
+                    st.markdown(str(answer.get('explanation', '')))
 
 
 def render_home_tools(uid, token, fetch_attempts):
@@ -76,3 +121,14 @@ def render_home_tools(uid, token, fetch_attempts):
                 st.button('Got it ✓', key=f'home_card_done_{key}_{index}', disabled=not revealed, on_click=mark_reviewed, args=(key, card['question']))
             if not cards:
                 st.caption('Cards you mark “Practice again” will appear here.')
+
+    _render_notebook(owner, attempts, mistakes)
+    with st.container(key='home_learning_guide'):
+        with st.expander('How it works & tips', icon=':material/lightbulb:', expanded=True):
+            st.html(study_guide())
+            with st.expander('Tips for a clearer analysis', icon=':material/tune:'):
+                st.markdown("""
+- Upload one topic at a time. For photos, keep the whole page upright and well lit.
+- For handwritten pages, turn on **Handwritten notes** before analysis.
+- Choose **Save to my library** to keep the results in your account.
+                """)

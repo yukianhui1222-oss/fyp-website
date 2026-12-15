@@ -3661,51 +3661,6 @@ def _render_main():
 
         render_home_tools(uid, id_token, fetch_quiz_attempts)
 
-        with st.expander("Mistake notebook", expanded=False):
-            # Load on request rather than adding a history request to every home render.
-            if st.button("Open mistake notebook", key="open_mistake_notebook"):
-                notebook_attempts, notebook_error = fetch_quiz_attempts(uid, id_token) if uid else (st.session_state.get('guest_quiz_attempts', []), None)
-                st.session_state['mistake_notebook_data'] = notebook_attempts if not notebook_error else None
-                st.session_state['mistake_notebook_owner'] = uid
-            if st.session_state.get('mistake_notebook_owner') == uid and 'mistake_notebook_data' in st.session_state:
-                notebook_data = st.session_state['mistake_notebook_data']
-                if notebook_data is None:
-                    st.warning("Could not load your quiz history. Try opening the notebook again.")
-                else:
-                    topics = sorted({str(attempt.get('topic', 'General')) for attempt in notebook_data})
-                    selected_topic = st.selectbox("Document", ['All documents'] + topics, key='notebook_topic')
-                    mistakes = [(attempt, answer) for attempt in notebook_data
-                                if selected_topic == 'All documents' or str(attempt.get('topic', 'General')) == selected_topic
-                                for answer in attempt.get('answers', []) if answer.get('is_correct') is False]
-                    st.caption(f"{len(mistakes)} incorrect answers from saved attempts")
-                    if not mistakes:
-                        st.info("No saved mistakes here yet. Completed quizzes will build your notebook.")
-                    for mistake_index, (attempt, answer) in enumerate(mistakes):
-                        with st.container(border=True):
-                            st.caption(str(attempt.get('topic', 'General')))
-                            st.markdown(str(answer.get('question', '')))
-                            st.caption(f"Your answer: {answer.get('user_answer', 'Not answered')}")
-                            if st.checkbox("Reveal answer & explanation", key=f"notebook_reveal_{selected_topic}_{mistake_index}"):
-                                st.success(str(answer.get('correct_answer', '')))
-                                st.markdown(str(answer.get('explanation', '')))
-
-        with st.container(key="home_learning_guide"), st.expander("How it works & tips", expanded=False):
-            st.html("""
-                <div class="home-section-heading guide-section-heading"><span class="home-section-icon" aria-hidden="true">✦</span><div><span class="home-section-kicker">STUDY GUIDE</span><h2>Your next steps, made simple</h2></div></div>
-                <div class="learning-route">
-                    <article><span class="route-number" aria-hidden="true">01</span><h3>Find the essentials</h3><p>Upload your notes, then use Summary to review the key ideas.</p><span class="route-tag">Start with the big picture</span></article>
-                    <article><span class="route-number" aria-hidden="true">02</span><h3>Connect the ideas</h3><p>Explore the Mind map or read a translation to clarify unfamiliar concepts.</p><span class="route-tag">Make it click</span></article>
-                    <article><span class="route-number" aria-hidden="true">03</span><h3>Check what sticks</h3><p>Try a Quiz, review your answers, and ask the AI Tutor about tricky questions.</p><span class="route-tag">Turn reading into recall</span></article>
-                </div>
-            """)
-            with st.expander("Tips for a clearer analysis", expanded=False):
-                st.markdown("""
-- **Start with one topic.** Upload a single lecture or chapter for a focused study session.
-- **Use a clear source.** For images, keep the page upright, well lit, and fully visible.
-- **Working with handwriting?** Turn on **Handwritten notes** before analysis.
-- **Keep useful results.** After analysis, open **Save to my library** to save them to your account.
-                """)
-
     if st.session_state.is_processing:
         # Rerender the controls after an error so the file can be retried.
         def reset_analysis(message):
