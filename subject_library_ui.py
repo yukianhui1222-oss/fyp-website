@@ -59,6 +59,62 @@ def open_course_material(doc):
     st.rerun()
 
 
+GRID_PAGE_SIZE = 6
+
+
+def _material_info(doc):
+    title = str(doc.get('title', 'Untitled'))
+    ext = title.rsplit('.', 1)[-1].lower() if '.' in title else ''
+    kind = {'pdf': 'PDF', 'ppt': 'SLIDES', 'pptx': 'SLIDES', 'doc': 'WORD', 'docx': 'WORD'}.get(ext, 'NOTES')
+    tools = [('summary', 'Summary'), ('translation', 'Translation'), ('mindmap_eng', 'Mind map')]
+    return {
+        'id': doc['id'], 'title': title.replace('_', ' '), 'kind': kind,
+        'tone': {'PDF': 'rose', 'SLIDES': 'blue', 'WORD': 'mint', 'NOTES': 'purple'}[kind],
+        'tools': [label for field, label in tools if doc.get(field)],
+    }
+
+
+@st.fragment
+def _material_grid(docs, uid, folder_id, search):
+    # Page locally through the filtered list without reloading Firestore or the paper form.
+    page_size = GRID_PAGE_SIZE
+    total = len(docs)
+    pages = max(1, (total + page_size - 1) // page_size)
+    scope = (uid, folder_id, search)
+    if st.session_state.get('grid_scope') != scope:
+        st.session_state.grid_scope = scope
+        st.session_state.grid_page = 1
+    page = min(st.session_state.grid_page, pages)
+    st.session_state.grid_page = page
+    start = (page - 1) * page_size
+    if pages > 1:
+        with st.container(key='material_pager', horizontal=True, vertical_alignment='center'):
+            st.html(f'<div class="material-range">{start + 1}–{min(start + page_size, total)} of {total} materials</div>')
+            st.button('Previous', icon=':material/chevron_left:', key='grid_prev', disabled=page == 1,
+                      on_click=st.session_state.update, args=({'grid_page': page - 1},))
+            st.html(f'<div class="material-page">{page} / {pages}</div>')
+            st.button('Next', icon=':material/chevron_right:', key='grid_next', disabled=page == pages,
+                      on_click=st.session_state.update, args=({'grid_page': page + 1},))
+    if not docs:
+        return
+    with st.container(key='material_grid', horizontal=True):
+        for index, doc in enumerate(docs[start:start + page_size], start):
+            info = _material_info(doc)
+            title = escape(info['title'])
+            tools = ' · '.join(info['tools']) or 'Saved material'
+            with st.container(key=f'course_material_card_{index}', border=False):
+                st.html(f"""
+                    <div class="material-topline">
+                      <span class="material-file {info['tone']}">{info['kind']}</span>
+                      <span class="material-index">{index + 1:02}</span>
+                    </div>
+                    <h4 class="material-title" title="{title}">{title}</h4>
+                    <div class="material-tools">{tools}</div>
+                """)
+                if st.button('Open material →', key=f'folder_open_{doc["id"]}', use_container_width=True):
+                    open_course_material(doc)
+
+
 def restore_saved_paper(paper_key, saved):
     import copy
     st.session_state[paper_key] = copy.deepcopy(saved)
@@ -186,41 +242,24 @@ def render_library(api_key):
             elif not folder_docs:
                 st.info('This folder is empty. Save an analysis first, then use Organize documents to move it here.')
             search = st.text_input('Find a course material', placeholder='Search document titles…', key=f'library_search_{uid}_{folder_id}', label_visibility='collapsed', icon=':material/search:')
-            visible_docs = [doc for doc in folder_docs if search.casefold() in doc.get('title', '').casefold()]
-            if folder_docs and search:
+            query = search.strip().replace('_', ' ').casefold()
+            visible_docs = [doc for doc in folder_docs if query in doc.get('title', '').replace('_', ' ').casefold()]
+            shelf_view = st.radio('Material view', ['Flowing shelf', 'Card grid'], horizontal=True, key='material_view', label_visibility='collapsed')
+            if folder_docs and query and (shelf_view == 'Flowing shelf' or len(visible_docs) <= GRID_PAGE_SIZE):
                 st.caption(f'{len(visible_docs)} of {len(folder_docs)} materials')
             if folder_docs and not visible_docs:
                 st.info('No matching titles. Try a different search.')
-            shelf_view = st.radio('Material view', ['Flowing shelf', 'Card grid'], horizontal=True, key='material_view', label_visibility='collapsed')
             if shelf_view == 'Flowing shelf' and visible_docs:
                 carousel = components.declare_component('material_carousel', path=str(Path(__file__).with_name('material_carousel')))
-                metadata = []
-                for doc in visible_docs:
-                    title = str(doc.get('title', 'Untitled'))
-                    ext = title.rsplit('.', 1)[-1].lower() if '.' in title else ''
-                    kind = {'pdf':'PDF', 'ppt':'SLIDES', 'pptx':'SLIDES', 'doc':'WORD', 'docx':'WORD'}.get(ext, 'NOTES')
-                    metadata.append({'id':doc['id'], 'title':title.replace('_', ' '), 'kind':kind,
-                        'tone':{'PDF':'rose', 'SLIDES':'blue', 'WORD':'mint', 'NOTES':'purple'}[kind],
-                        'tools':[label for field, label in [('summary','Summary'), ('translation','Translation'), ('mindmap_eng','Mind map')] if doc.get(field)]})
+                metadata = [_material_info(doc) for doc in visible_docs]
                 event = carousel(documents=metadata, key=f'material_shelf_{uid}_{folder_id}', default=None)
                 if isinstance(event, dict) and event.get('event') != st.session_state.get('material_shelf_last_event'):
                     match = next((doc for doc in visible_docs if doc['id'] == event.get('id')), None)
                     if match is not None:
                         st.session_state.material_shelf_last_event = event.get('event')
                         open_course_material(match)
-            for doc_index, doc in enumerate(visible_docs if shelf_view == 'Card grid' else []):
-                if doc_index % 2 == 0:
-                    document_columns = st.columns(2, gap="medium")
-                with document_columns[doc_index % 2], st.container(key=f"course_material_card_{doc_index}", border=False):
-                    title = str(doc.get('title', 'Untitled'))
-                    extension = title.rsplit('.', 1)[-1].lower() if '.' in title else ''
-                    file_kind = 'PDF' if extension == 'pdf' else ('SLIDES' if extension in ('ppt', 'pptx') else ('WORD' if extension in ('doc', 'docx') else 'NOTES'))
-                    tone = {'PDF':'rose', 'SLIDES':'blue', 'WORD':'mint', 'NOTES':'purple'}[file_kind]
-                    statuses = [label for field, label in [('summary','Summary'), ('translation','Translation'), ('mindmap_eng','Mind map')] if doc.get(field)]
-                    badges = ''.join(f'<span>{label}</span>' for label in statuses) or '<span>Saved material</span>'
-                    st.html(f'<div class="material-topline"><span class="material-file {tone}">{file_kind}</span></div><h4 class="material-title" title="{escape(title, quote=True)}">{escape(title.replace("_", " "))}</h4><div class="material-badges">{badges}</div>')
-                    if st.button('Open material →', key=f'folder_open_{doc["id"]}', use_container_width=True):
-                        open_course_material(doc)
+            elif shelf_view == 'Card grid':
+                _material_grid(visible_docs, uid, folder_id, search)
     with paper_tab, st.container(key="library_paper_zone"):
         paper_key = f'subject_paper_{uid}'
         paper = st.session_state.get(paper_key)

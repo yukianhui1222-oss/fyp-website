@@ -40,6 +40,36 @@ render_library('offline-key')
             self.assertFalse(app.warning)
             self.assertEqual(app.selectbox(key='folder_browse_test').value, 'physics')
 
+    def test_grid_paging_filter_and_folder_change(self):
+        docs = [dict(id=str(i), title=f'Lesson_{i}') for i in range(1, 15)]
+        docs.append(dict(id='other', title='Physics', folder_id='f'))
+        with patch.object(lib, 'list_folders', return_value=[dict(id='f', name='Physics')]), \
+                patch.object(lib, 'list_saved_documents', return_value=docs):
+            app = self.library_app()
+            app.session_state['material_view'] = 'Card grid'
+            app.run()
+
+            def visible_ids():
+                self.assertFalse(app.exception)
+                return [b.key.split('folder_open_')[1] for b in app.button if (b.key or '').startswith('folder_open_')]
+
+            self.assertEqual(visible_ids(), ['1', '2', '3', '4', '5', '6'])
+            self.assertTrue(app.button(key='grid_prev').disabled)
+            app.button(key='grid_next').click().run()
+            self.assertEqual(visible_ids(), ['7', '8', '9', '10', '11', '12'])
+            app.button(key='grid_next').click().run()
+            self.assertEqual(visible_ids(), ['13', '14'])
+            self.assertTrue(app.button(key='grid_next').disabled)
+            app.button(key='grid_prev').click().run()
+            app.text_input(key='library_search_test_').set_value('Lesson 14').run()
+            self.assertEqual(visible_ids(), ['14'])
+            self.assertFalse(any(b.key == 'grid_next' for b in app.button))
+            app.text_input(key='library_search_test_').set_value('').run()
+            self.assertEqual(visible_ids()[0], '1')
+            app.button(key='grid_next').click().run()
+            app.selectbox(key='folder_browse_test').select('f').run()
+            self.assertEqual(visible_ids(), ['other'])
+
     def test_documents_timeout_preserves_folders_and_paper(self):
         with patch.object(lib, 'list_folders', return_value=[dict(id='f', name='Physics')]), \
                 patch.object(lib, 'list_saved_documents', side_effect=TimeoutError):
