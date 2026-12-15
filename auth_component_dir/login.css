@@ -1,5 +1,4 @@
-/* The auth component is embedded in an auto-sized Streamlit iframe.
-   Its height must come from the content, not viewport-height units. */
+/* The login page sizes the iframe to the visible browser viewport. */
 :root {
   --ink: #272341;
   --muted: #686478;
@@ -12,7 +11,7 @@
   color-scheme: light;
 }
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; padding: clamp(12px, 2vw, 34px) clamp(8px, 1.6vw, 32px) 38px; }
+body { margin: 0; }
 h1, h2, h3, p { margin: 0; }
 button, input, select { color: inherit; font: inherit; }
 button { cursor: pointer; background: none; border: 0; padding: 0; font-weight: 600; }
@@ -36,8 +35,17 @@ label { font-weight: 600; font-size: .88rem; }
 label span, small { font-weight: 400; color: var(--muted); }
 small { font-size: .79rem; }
 
-#auth-wrapper { opacity: 0; }
+#auth-wrapper {
+  opacity: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  padding: clamp(10px, 2.2vmin, 30px);
+}
 .split-container {
+  flex: 1 0 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   background: var(--ivory);
@@ -56,7 +64,7 @@ small { font-size: .79rem; }
   isolation: isolate;
   position: relative;
   overflow: hidden;
-  padding: clamp(36px, 4vw, 72px) 0 12px;
+  padding: clamp(20px, 5vh, 72px) 0 clamp(10px, 2vh, 32px);
   border-radius: inherit;
   background: radial-gradient(ellipse at 50% 90%, #443473, transparent 70%), var(--ink);
 }
@@ -73,7 +81,7 @@ small { font-size: .79rem; }
   text-align: center;
   letter-spacing: -.055em;
   color: var(--ivory);
-  font-size: clamp(3rem, 5.2vw, 5.7rem);
+  font-size: clamp(2.6rem, min(5.4vw, 9.6vh), 8rem);
   line-height: 1;
   font-weight: 650;
 }
@@ -86,9 +94,8 @@ small { font-size: .79rem; }
 }
 .illustration {
   display: block;
-  margin-top: clamp(16px, 2.3vw, 32px);
-  width: 95%;
-  max-width: 690px;
+  margin-top: clamp(12px, 2.8vh, 40px);
+  width: min(95%, 84vh, 1080px);
   height: auto;
 }
 
@@ -97,8 +104,8 @@ small { font-size: .79rem; }
   display: grid;
   grid-template-rows: auto 1fr;
   min-width: 0;
-  gap: clamp(32px, 3.4vw, 56px);
-  padding: clamp(26px, 3vw, 54px) clamp(26px, 3.3vw, 58px) clamp(44px, 5vw, 88px);
+  gap: clamp(16px, 3vh, 40px);
+  padding: clamp(20px, 4vh, 64px) clamp(26px, 3.3vw, 72px) clamp(24px, 7vh, 112px);
 }
 .topbar, .login-brand, .password-heading {
   display: flex;
@@ -119,7 +126,7 @@ small { font-size: .79rem; }
 .tab:hover { background: #e5ddff; }
 .tab.active, .form-section:not(.active), .loader, .error-msg, .link-error { display: none; }
 
-.form-wrapper { width: 100%; max-width: 430px; min-width: 0; place-self: center; }
+.form-wrapper { width: 100%; max-width: clamp(430px, 26vw, 620px); min-width: 0; place-self: center; }
 .auth-header { margin-bottom: 26px; }
 h2, h3 { font-size: clamp(2rem, 3.1vw, 3rem); font-weight: 650; letter-spacing: -.055em; line-height: 1.15; }
 .auth-header p { margin-top: 8px; color: var(--muted); }
@@ -230,24 +237,39 @@ dialog .btn-primary { font-size: .91rem; }
   .btn-primary:not(:disabled):active { transform: translateY(3px); box-shadow: 0 1px 0 var(--violet); }
 }
 @media (prefers-reduced-motion: reduce) { .spinner, .loader { animation: none; } }
+@media (min-width: 1440px) and (min-height: 900px) {
+  :root { font-size: clamp(16px, 1.65vh, 20px); }
+  h2 { font-size: clamp(2.4rem, 2.6vw, 3.2rem); }
+  input, select { height: 3rem; }
+  .btn-primary, .btn-provider { min-height: 3rem; }
+  #form-login form { gap: 1.35rem; }
+  .auth-header { margin-bottom: 1.8rem; }
+}
+@media (max-height: 680px) {
+  .right-panel { padding-block: 16px 22px; gap: 12px; }
+  .auth-header { margin-bottom: 16px; }
+  h2 { font-size: 2rem; }
+  form { gap: 12px; }
+  .divider { margin: 18px 0 12px; }
+}
 @media (max-width: 800px) {
-  .split-container { grid-template-columns: minmax(0, 1fr); }
+  .split-container { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .left-panel {
     flex-direction: row;
     justify-content: space-evenly;
     padding: 10px 4% 4px;
   }
   .left-panel h1 { font-size: clamp(1.2rem, 6.4vw, 2.2rem); text-align: left; }
-  .illustration { width: 44%; max-width: 190px; margin-top: 0; }
-  .right-panel { gap: 30px; padding: 22px clamp(20px,6vw,40px) 36px; }
+  .illustration { width: 44%; max-width: min(240px, 23vh); margin-top: 0; }
+  .right-panel { gap: clamp(12px, 2.5vh, 30px); padding: 18px clamp(20px,6vw,40px) 26px; }
   input, select { font-size: 1rem; }
 }
 @media (max-width: 420px) {
-  body { padding-inline: 2px; }
+  #auth-wrapper { padding: 8px; }
   .login-brand { font-size: 1.16rem; gap: 4px; }
   .login-brand svg { width: 28px; }
   .tab { padding: 8px 12px; }
-  .right-panel { gap: 24px; padding-inline: 17px; }
+  .right-panel { padding-inline: 17px; }
   .auth-header { margin-bottom: 20px; }
   .field-pair { grid-template-columns: minmax(0, 1fr); }
   .social-login-container, .link-btn-row { gap: 8px; }

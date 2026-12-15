@@ -264,8 +264,18 @@ div[data-testid="stPopoverBody"] [class*="st-key-del_doc_"] button:hover [data-t
   .rail-settings .rail-title { font-size: 1.05rem !important; gap: 7px; }
   .rail-title img { width: 26px; }
 }
-div.st-key-studio_rail_expanded .st-key-nav_profile_anchor button::before { margin-right:0; }
-div.st-key-studio_rail_expanded .st-key-nav_brand_toggle button::before { margin-right:0; }
+/* Ordinary buttons and popovers use different label wrappers in Streamlit. */
+div.st-key-studio_rail_expanded :is([data-testid="stButton"],[data-testid="stPopover"]) button {
+  display:grid !important;
+  grid-template-columns:24px minmax(0,1fr);
+  justify-items:start;
+  column-gap:16px !important;
+  text-align:left !important;
+}
+div.st-key-studio_rail_expanded button :is(div,span,p) {
+  justify-content:flex-start !important;
+  text-align:left !important;
+}
 @media(max-width:640px) {
   body:has([class*="st-key-studio_rail_"]) { --drawer-offset: 60px; }
   div[data-testid="stPopoverBody"]:has(:is(.drawer-heading,.drawer-profile-card)) { padding:12px !important; }

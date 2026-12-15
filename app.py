@@ -3388,14 +3388,22 @@ def _render_main():
     st.html(load_theme())
 
     if st.session_state.user is None:
-        # Paint the login background on the full viewport, outside the auth iframe.
+        # Only the visible login component owns the viewport. The library's
+        # background session-renewal component must remain zero-height.
         st.html("""
             <style>
             [data-testid="stAppViewContainer"]:has(.st-key-page_view_login) {
                 background: radial-gradient(ellipse at 24% 10%, #d4c9ff, transparent 60%),
                     radial-gradient(ellipse at 85% 90%, #ffd6b7, transparent 55%), #faf8f2 !important;
                 background-attachment: fixed !important;
-                min-height: 100vh;
+            }
+            .block-container:has(.st-key-page_view_login) {
+                padding: 0 !important;
+            }
+            .st-key-page_view_login iframe {
+                display: block;
+                height: 100vh !important;
+                height: 100dvh !important;
             }
             </style>
         """)
