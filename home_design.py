@@ -49,6 +49,47 @@ _IMAGES = {
 }
 
 
+def _result_scene(icon):
+    """The studio cat peeks over the panel beside the current tool."""
+    return _image(f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370 144"
+        fill="none" stroke="#272341" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+      <circle cx="210" cy="146" r="124" fill="#fff1c0" stroke="none"/>
+      <circle cx="210" cy="146" r="136" stroke="#fffcee" stroke-dasharray="5 8" stroke-width="2"/>
+      <path fill="#fffbed" stroke="none" d="M5 121q0-16 20-16c8-33 53-31 59-7q26-4 32 23ZM268 87q4-15 23-15c7-31 46-27 51-4q20-1 23 19Z"/>
+      <path fill="#ff886b" d="M125 14q2 14 14 15-12 1-14 15-2-14-14-15 12-1 14-15Z"/>
+      <path fill="#ffda67" d="M314 22q2 15 14 17-12 2-14 17-2-15-14-17 12-2 14-17Z"/>
+      <path d="M242 33l5-13m6 20 13-9m-3 18 14-1"/>
+      <g transform="translate(24 19) rotate(-10 38 38) scale(1.25)">{_ICONS[icon]}</g>
+      <path fill="#231f3b" d="M141 102l-4-60q0-7 7-3l43 25q20-5 43 0l42-25q7-4 7 3l-5 60q11 25-13 48H154q-23-20-13-48Z"/>
+      <path fill="#ff9b95" stroke="none" d="M149 53l24 16-23 10Zm117 0-24 16 23 10Z"/>
+      <g fill="#ffe384" stroke="none">
+        <ellipse cx="175" cy="105" rx="16" ry="18"/><ellipse cx="240" cy="105" rx="16" ry="18"/>
+      </g>
+      <g fill="#191629"><ellipse cx="172" cy="105" rx="6" ry="10"/><ellipse cx="237" cy="105" rx="6" ry="10"/></g>
+      <g fill="white" stroke="none"><circle cx="170" cy="100" r="3"/><circle cx="235" cy="100" r="3"/></g>
+      <path d="m201 116 7 7 7-7q-6-4-14 0" fill="#ff9880" stroke="none"/>
+      <path d="M198 124q5 5 10-1 5 6 10 1" stroke="#fff7dc" stroke-width="2"/>
+      <path d="m148 114-28-7m27 16-28 4m147-13 28-7m-27 16 28 4"/>
+      <path d="M127 148c-1-30 44-30 44 0Zm117 0c0-30 45-30 44 0Z" fill="#fff8e4"/>
+      <path d="M141 139v5m13-5v5m105-5v5m13-5v5" stroke-width="2"/>
+    </svg>""".encode())
+
+
+_RESULT_SCENES = {key: _result_scene(key) for key in ("notes", "translation", "maps", "practice")}
+
+
+def result_heading(tool, language=""):
+    title, emphasis = {
+        "notes": ("Study", "summary"),
+        "translation": (language, "translation"),
+        "maps": ("Mind", "map"),
+        "practice": ("Quiz", "studio"),
+    }[tool]
+    return (f'<div class="result-hero result-{tool}">'
+            f'<h2>{escape(title)} <em>{emphasis}</em></h2>'
+            f'<img src="{_RESULT_SCENES[tool]}" alt=""></div>')
+
+
 def empty_subjects():
     return f"""
     <div class="subjects-empty">

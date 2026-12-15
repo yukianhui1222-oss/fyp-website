@@ -215,6 +215,27 @@ class NavigationTests(unittest.TestCase):
         self.assertIn(doc['summary'], [e.value for e in self.app.markdown])
         self.assertFalse(any('href="#summary-section-' in e.proto.body for e in self.app.get('html')))
 
+    def test_result_headers_and_translation_controls(self):
+        self.open_results()
+        for tab, tool in zip(self.app.tabs, ['notes', 'translation', 'maps', 'practice']):
+            html = ''.join(e.proto.body for e in tab.get('html'))
+            self.assertIn(f'class="result-hero result-{tool}"', html)
+        html = ''.join(e.proto.body for e in self.app.tabs[1].get('html'))
+        self.assertIn('Chinese <em>translation</em>', html)
+        self.assertIn('href="#translation-section-0"', html)
+        self.assertIn('id="translation-section-0"', html)
+        self.assertNotIn('id="summary-section-0"', html)
+
+        self.app.toggle(key='translation_compare').set_value(True).run()
+        self.assertRoute('results')
+        comparison = '\n'.join(m.value for m in self.app.tabs[1].markdown)
+        self.assertIn('## Photosynthesis', comparison)
+        self.assertIn('## 光合作用', comparison)
+        self.app.radio(key='mindmap_lang_selection').set_value('English').run()
+        self.app.toggle(key='large_mindmap_view').set_value(True).run()
+        self.assertRoute('results')
+        self.assertTrue(any('# Plants' in c.value for c in self.app.tabs[2].code))
+
     def test_results_round_trips_and_document_entries(self):
         self.click('load_doc_navigation-doc', 'results')
         rendered = '\n'.join(e.value for e in self.app.markdown)

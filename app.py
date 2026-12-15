@@ -1975,12 +1975,12 @@ def copy_to_clipboard(text, label="Copy", *, stretch=False):
     """
     components.html(html_code, height=44)
 
-def render_summary_reader(summary):
+def render_document_reader(text, *, section, copy_label):
     """Keep the outline and its targets in sync without reformatting the Markdown."""
     import re
     from html import escape
 
-    lines = summary.splitlines()
+    lines = text.splitlines()
     headings = []
     fenced = False
     for index, line in enumerate(lines):
@@ -1990,33 +1990,34 @@ def render_summary_reader(summary):
         if match:
             headings.append((index, match.group(1)))
 
-    minutes = max(1, (len(summary.split()) + 199) // 200)
-    with st.container(key="summary_layout", horizontal=True):
-        with st.container(key="summary_outline"):
-            stats = f"{minutes} min read"
+    with st.container(key=f"{section}_layout", horizontal=True):
+        with st.container(key=f"{section}_outline"):
+            stats = []
+            if section == "summary":
+                stats.append(f"{max(1, (len(text.split()) + 199) // 200)} min read")
             if headings:
-                stats += f" · {len(headings)} section{'s' if len(headings) != 1 else ''}"
+                stats.append(f"{len(headings)} section{'s' if len(headings) != 1 else ''}")
             links = ''.join(
-                f'<a href="#summary-section-{n}"><span>{n + 1:02}</span>{escape(title)}</a>'
+                f'<a href="#{section}-section-{n}"><span>{n + 1:02}</span>{escape(title)}</a>'
                 for n, (_, title) in enumerate(headings)
             )
             st.html(
-                f'<div class="summary-label">{"On this page" if headings else "Summary"}</div>'
-                f'<div class="summary-stats">{stats}</div>'
-                + (f'<nav aria-label="Summary sections">{links}</nav>' if links else '')
+                f'<div class="summary-label">{"On this page" if headings else section.title()}</div>'
+                f'<div class="summary-stats">{" · ".join(stats)}</div>'
+                + (f'<nav aria-label="{section.title()} sections">{links}</nav>' if links else '')
             )
-            copy_to_clipboard(summary, "Copy Summary", stretch=True)
+            copy_to_clipboard(text, copy_label, stretch=True)
 
-        with st.container(key="summary_article"):
+        with st.container(key=f"{section}_article"):
             if not headings:
-                st.markdown(summary)
+                st.markdown(text)
                 return
             intro = '\n'.join(lines[:headings[0][0]])
             if intro.strip():
                 st.markdown(intro)
             for n, (start, _) in enumerate(headings):
                 end = headings[n + 1][0] if n + 1 < len(headings) else len(lines)
-                st.html(f'<span id="summary-section-{n}" class="summary-anchor"></span>')
+                st.html(f'<span id="{section}-section-{n}" class="summary-anchor"></span>')
                 st.markdown('\n'.join(lines[start:end]))
 
 
@@ -2407,12 +2408,13 @@ def main():
     st.html(f'<style>[data-testid="stAppViewContainer"] .st-key-studio_rail_{old_rail} {{ display: none !important; }}</style>')
     # Each route owns a stable delta position. Reusing one placeholder lets
     # Streamlit reconcile the incoming page against the old page's children.
-    # Emit empty blocks for every inactive route to remove whole old subtrees.
-    page_slots = {name: st.empty() for name in (
+    # Clear inactive views only. Sending st.empty() for the active view would
+    # unmount its tab list and reset the reading position on widget changes.
+    page_slots = {name: st.container() if name == route else st.empty() for name in (
         "login", "home", "results", "library", "profile", "leaderboard", "quiz"
     )}
     st.session_state["_rendered_page_route"] = route
-    with page_slots[route].container():
+    with page_slots[route]:
         with st.container(key=f"page_view_{route}"):
             _render_main()
 
@@ -3467,7 +3469,7 @@ def _render_main():
     initialize_models()
     from html import escape
 
-    from home_design import dashboard, documents_heading, workspace_settings
+    from home_design import dashboard, documents_heading, workspace_settings, result_heading
 
     # Compact navigation with a keyboard-accessible brand toggle.
     nav_expanded = st.session_state.get("nav_expanded", False)
@@ -3962,7 +3964,8 @@ def _render_main():
             tab1, tab2, tab3, tab4 = st.tabs(["Summary", f"{result_lang} translation", "Mind map", "Quiz"])
             
             with tab1:
-                render_summary_reader(summary_result)
+                st.html(result_heading("notes"))
+                render_document_reader(summary_result, section="summary", copy_label="Copy Summary")
 
                 # --- Quick Share Bar in Summary Tab ---
                 doc_fname = results.get('filename', 'DocuMind')
@@ -4136,9 +4139,8 @@ def _render_main():
                     st.text_area("Extracted OCR Text", raw_text, height=350, label_visibility="collapsed")
                 
             with tab2:
-                # Dynamic translation update
-                t_col1, t_col2 = st.columns([3, 1])
-                with t_col1:
+                st.html(result_heading("translation", result_lang))
+                with st.container(key="translation_controls", horizontal=True, vertical_alignment="center"):
                     available_langs = ["Chinese", "Malay", "Japanese", "French", "Spanish", "Korean", "German", "Tamil", "Hindi"]
                     current_idx = available_langs.index(result_lang) if result_lang in available_langs else 0
                     new_lang = st.selectbox(
@@ -4148,8 +4150,9 @@ def _render_main():
                         key="dynamic_lang_select_tab2",
                         label_visibility="collapsed"
                     )
-                with t_col2:
-                    translate_clicked = st.button("🔄 Translate", use_container_width=True)
+                    translate_clicked = st.button("Translate", icon=":material/translate:", key="translate_document")
+                    if translation_result:
+                        compare_translation = st.toggle("Compare with original", key="translation_compare")
                 
                 if translate_clicked and new_lang != result_lang:
                     with st.spinner(f"Translating to {new_lang}..."):
@@ -4170,24 +4173,22 @@ def _render_main():
                         st.session_state.ocr_results['lang'] = new_lang
                         st.rerun()
                 
-                st.markdown("<hr style='margin: 0.5rem 0; opacity: 0.2;'>", unsafe_allow_html=True)
-                
                 if translation_result:
-                    copy_to_clipboard(translation_result, f"Copy {result_lang} Translation")
-                    compare_translation = st.toggle("Compare with original summary", key="translation_compare")
+                    copy_label = f"Copy {result_lang} Translation"
                     if compare_translation:
-                        original_col, translated_col = st.columns(2, gap="large")
-                        with original_col:
-                            st.caption("ORIGINAL SUMMARY")
-                            st.markdown(summary_result)
-                        with translated_col:
-                            st.caption(f"{result_lang.upper()} TRANSLATION")
-                            st.markdown(translation_result)
+                        with st.container(key="translation_comparison"):
+                            original_col, translated_col = st.columns(2, gap="large")
+                            with original_col:
+                                st.caption("ORIGINAL SUMMARY")
+                                st.markdown(summary_result)
+                            with translated_col:
+                                st.caption(f"{result_lang.upper()} TRANSLATION")
+                                st.markdown(translation_result)
+                                copy_to_clipboard(translation_result, copy_label)
                     else:
-                        st.markdown(translation_result)
+                        render_document_reader(translation_result, section="translation", copy_label=copy_label)
                     
                     # Quick Share in Tab 2 as well
-                    st.markdown("<div style='margin-top: 14px;'></div>", unsafe_allow_html=True)
                     btn_tab2_wa = f"tab2-share-wa-{abs(hash(doc_fname + 'tab2_wa'))}"
                     btn_tab2_mail = f"tab2-share-mail-{abs(hash(doc_fname + 'tab2_mail'))}"
                     tab2_share_html = f"""
@@ -4292,21 +4293,22 @@ def _render_main():
                     st.info("No translation available.")
                     
             with tab3:
-                st.markdown("### 🗺️ Interactive Mindmap")
-                st.caption("Visually navigate the core concepts and structure of your document.")
+                st.html(result_heading("maps"))
                 
                 # Fetch mindmaps from results
                 mindmap_eng = results.get('mindmap_eng', '')
                 mindmap_trans = results.get('mindmap_trans', '')
                 
-                # Language toggle for mindmap
-                m_lang = st.radio(
-                    "Mindmap Language:",
-                    ["English", result_lang],
-                    index=1 if result_lang else 0,
-                    horizontal=True,
-                    key="mindmap_lang_selection"
-                )
+                with st.container(key="map_controls", horizontal=True, vertical_alignment="center"):
+                    m_lang = st.radio(
+                        "Mindmap Language:",
+                        ["English", result_lang],
+                        index=1 if result_lang else 0,
+                        horizontal=True,
+                        label_visibility="collapsed",
+                        key="mindmap_lang_selection"
+                    )
+                    expanded_map = st.toggle("Large map view", key="large_mindmap_view")
                 
                 selected_mindmap = mindmap_trans if m_lang == result_lang else mindmap_eng
                 
@@ -4335,11 +4337,8 @@ def _render_main():
                       width: 100%;
                       height: 100%;
                       overflow: hidden;
-                      background-color: #f8fafc;
-                      background-image: 
-                        radial-gradient(at 0% 0%, rgba(199, 210, 254, 0.15) 0px, transparent 50%),
-                        radial-gradient(at 100% 0%, rgba(251, 207, 232, 0.15) 0px, transparent 50%),
-                        radial-gradient(at 50% 100%, rgba(165, 180, 252, 0.1) 0px, transparent 50%);
+                      background: radial-gradient(circle, #3269511a 1px, transparent 1.4px) 0 0/18px 18px #f2faf7;
+                      border-radius: 16px;
                       font-family: 'Inter', system-ui, -apple-system, sans-serif;
                     }}
                     .markmap {{
@@ -4453,7 +4452,6 @@ def _render_main():
                       }},
                     }};
                   </script>
-                  <script src="https://cdn.jsdelivr.net/npm/markmap-autoloader"></script>
                   <!-- html2canvas and jsPDF for exporting to PDF -->
                   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
                   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -4508,20 +4506,30 @@ def _render_main():
                       {escaped_mindmap}
                     </script>
                   </div>
+                  <script>
+                    // Hidden Streamlit tabs have no canvas size for the initial fit.
+                    const observer = new IntersectionObserver(([entry]) => {{
+                      if (!entry.isIntersecting || !entry.boundingClientRect.width) return;
+                      observer.disconnect();
+                      const loader = document.createElement('script');
+                      loader.src = 'https://cdn.jsdelivr.net/npm/markmap-autoloader';
+                      document.head.appendChild(loader);
+                    }});
+                    observer.observe(document.querySelector('.markmap'));
+                  </script>
                 </body>
                 </html>
                 """
                 
                 # Render inside an iframe component
-                expanded_map = st.toggle("Large map view", key="large_mindmap_view")
-                st.caption("Scroll to zoom · Drag to move · Use the map toolbar to fit the whole map")
                 components.html(markmap_html, height=800 if expanded_map else 500)
+                st.caption("Scroll to zoom · Drag to move · Use the toolbar to fit the map")
                 
                 with st.expander("📋 View/Copy Mindmap Markdown Source", expanded=False):
                     st.code(selected_mindmap, language="markdown")
                     
             with tab4, st.container(key="quiz_workspace"):
-                st.html('<div class="quiz-hub-heading"><h3>Practice &amp; review</h3></div>')
+                st.html(result_heading("practice"))
                 quiz_section = st.session_state.get("quiz_hub_section", "Quiz")
                 def select_quiz_section(section):
                     st.session_state.quiz_hub_section = section
@@ -4619,7 +4627,6 @@ def _render_main():
                             target_lang = st.selectbox("Translation", ["Chinese", "Malay", "Japanese", "French", "Spanish", "Korean", "German", "Tamil", "Hindi"])
                         
                         st.session_state.quiz_target_lang = target_lang
-                        st.markdown("<div style='height: 6px;'></div>", unsafe_allow_html=True)
                         
                         if st.button("Generate quiz", type="primary", use_container_width=True, key="generate_quiz_action_btn"):
                             with st.spinner(f"AI is generating a [{quiz_difficulty}] quiz with [{timer_option}] time limit, please wait..."):
