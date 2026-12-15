@@ -419,10 +419,87 @@ div.st-key-home_subject_shortcuts [class*="st-key-home_subject_"] button {
   box-shadow:none !important; border-radius:12px !important; min-height:44px;
 }
 div.st-key-home_continue_learning div[class*="st-key-recent_document_"] button p { color:var(--ink) !important; }
-.st-key-home_review_queue [data-testid="stMetricValue"] { color:var(--accent); }
 div.st-key-home_review_queue, div.st-key-home_subject_shortcuts { gap:12px; }
 div.st-key-home_subject_shortcuts { background:linear-gradient(140deg,#fff5d4,#fffdf6) !important; }
-div.st-key-home_review_queue { background:linear-gradient(140deg,#e2f6f0,#fafffe) !important; }
+div.st-key-home_review_queue {
+  background:linear-gradient(140deg,#e2f6f0,#fafffe) !important;
+  container-type:inline-size;
+}
+div.st-key-review_header { justify-content:space-between; flex-wrap:nowrap; gap:8px; }
+.st-key-review_header > div:has(#studio-review) { flex:1 1 auto; width:auto !important; min-width:0; }
+.st-key-review_header #studio-review { scroll-margin-top: 50px; }
+.st-key-review_header .st-key-home_refresh_review { flex:none !important; }
+.st-key-review_header .st-key-home_refresh_review button p { white-space:nowrap; }
+.st-key-review_header .st-key-home_refresh_review button {
+  background:transparent !important; color:#235c50 !important;
+  border:1px solid #aed8cb !important; border-radius:12px !important;
+}
+.st-key-review_header .st-key-home_refresh_review button:hover { background:#fff !important; }
+div.st-key-page_view_home .st-key-home_review_queue div[data-testid="stTabs"] [role="tablist"] {
+  background:#cbeae0 !important; width:100%; overflow:hidden !important;
+}
+div.st-key-page_view_home .st-key-home_review_queue div[data-testid="stTabs"] [role="tablist"] button[role="tab"][aria-selected] {
+  flex:1 1 0 !important; width:auto !important; min-width:0; padding:6px !important; margin:0 !important;
+  min-height:40px !important; height:auto !important; white-space:normal;
+}
+div.st-key-page_view_home .st-key-home_review_queue div[data-testid="stTabs"] [role="tablist"] button[role="tab"][aria-selected="true"] {
+  background:#235748 !important;
+}
+div.st-key-page_view_home .st-key-home_review_queue div[data-testid="stTabs"] [role="tablist"] button[role="tab"][aria-selected="false"] p {
+  color:#255449 !important;
+}
+.st-key-home_review_queue [data-baseweb="tab-highlight"],
+.st-key-home_review_queue [data-baseweb="tab-border"] { display:none; }
+.st-key-home_review_queue [role="tabpanel"]:not([hidden]) {
+  margin-top:12px; padding:clamp(14px,3cqw,24px) !important; border:1px solid #d7e8e2;
+  border-radius:16px; background:white; overflow-wrap:anywhere;
+}
+.st-key-home_review_queue [role="tabpanel"] [data-testid="stVerticalBlock"] { gap:12px; }
+.st-key-home_review_queue :is(.st-key-review_mistakes_pager,.st-key-review_cards_pager) {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(115px, 30%) minmax(0,1fr);
+  align-items:center; gap:8px;
+}
+.st-key-home_review_queue [class*="_pager"] > [data-testid="stElementContainer"] {
+  min-width:0; width:100% !important;
+}
+.st-key-home_review_queue [class*="_pager"] [data-testid="stButton"] { width:100%; }
+.st-key-home_review_queue [class*="_pager"] button[data-testid],
+.st-key-home_review_queue [data-baseweb="select"] > div {
+  border-radius:11px !important; min-height:42px;
+}
+.st-key-home_review_queue [class*="_pager"] button[data-testid] {
+  width:100% !important; padding:5px 8px !important; gap:3px;
+  border:1px solid #d9d4e8 !important; color:#423671 !important;
+}
+.st-key-home_review_queue [class*="_pager"] button:disabled { opacity:.5; }
+.st-key-home_review_queue [class*="_next"] button > span { order:2; }
+.st-key-home_review_queue [class*="_next"] button[data-testid]:enabled {
+  background:#6046bc !important; border-color:#6046bc !important;
+}
+.st-key-home_review_queue [class*="_next"] button[data-testid]:enabled :is(p,span) { color:white !important; }
+.st-key-home_review_queue [class*="_pager"] button[data-testid]:enabled:hover { background:#ece7ff !important; }
+.st-key-home_review_queue [class*="_next"] button[data-testid]:enabled:hover { background:#5038a6 !important; }
+.st-key-home_review_queue .review-source {
+  font-size:.9rem; font-weight:600; color:#38665d; line-height:1.4;
+  overflow-wrap:anywhere; border-top:1px solid #e5ecea; padding-top:13px;
+}
+.st-key-home_review_queue [class*="_solution"] {
+  background:#f1f9f6; padding:12px 16px; border-left:4px solid #58ab95; border-radius:10px;
+}
+@container (max-width:440px) {
+  .st-key-home_review_queue [class*="_pager"] button [data-testid="stMarkdownContainer"],
+  .st-key-home_review_queue .st-key-home_refresh_review button [data-testid="stMarkdownContainer"] {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+  }
+  .st-key-home_review_queue .st-key-home_refresh_review button { width:40px; height:40px; padding:0 !important; }
+  .st-key-home_review_queue #studio-review { font-size:1.22rem !important; gap:7px; }
+  .st-key-home_review_queue :is(.st-key-review_mistakes_pager,.st-key-review_cards_pager) {
+    grid-template-columns:minmax(34px,1fr) minmax(0,2.5fr) minmax(34px,1fr); gap:6px;
+  }
+  div.st-key-home_review_queue [data-testid="stTabs"] [role="tablist"] button[role="tab"] p {
+    font-size:.87rem !important; line-height:1.2; white-space:normal;
+  }
+}
 /* Notebook and study guide share the width of the dashboard, including
    when the expanded rail reduces the room available for the step cards. */
 div.st-key-home_notebook, div.st-key-home_learning_guide {

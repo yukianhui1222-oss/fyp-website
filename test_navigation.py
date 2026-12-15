@@ -305,22 +305,71 @@ class NavigationTests(unittest.TestCase):
         self.click('home_subject_biology', 'library')
         self.assertEqual(self.app.selectbox(key='folder_browse_navigation-user').value, 'biology')
         self.click('library_back', 'home')
-        self.assertEqual(self.app.metric[0].value, '2')
+        self.assertEqual(self.app.tabs[0].label, 'Mistakes · 2')
         self.open_results()
         self.click('quiz_activity_Flashcards', 'results')
         self.click('generate_flashcards', 'results')
         self.click('knowledge_card_face', 'results')
         self.click('card_again', 'results')
         self.click('main_clear_results_btn', 'home')
-        self.assertEqual(self.app.metric[1].value, '1')
+        self.assertEqual(self.app.tabs[1].label, 'Flashcards · 1')
         next(c for c in self.app.checkbox if c.label == 'Show answer').check().run()
         next(b for b in self.app.button if b.label == 'Got it ✓').click().run()
-        self.assertEqual(self.app.metric[1].value, '0')
+        self.assertEqual(self.app.tabs[1].label, 'Flashcards · 0')
         self.app.session_state['home_review_attempts_navigation-user'] = None
         self.app.run()
-        self.assertEqual(self.app.metric[0].value, '—')
+        self.assertEqual(self.app.tabs[0].label, 'Mistakes · —')
         self.click('home_refresh_review', 'home')
-        self.assertEqual(self.app.metric[0].value, '2')
+        self.assertEqual(self.app.tabs[0].label, 'Mistakes · 2')
+
+    def test_review_queue_pages_through_77_mistakes(self):
+        answers = [dict(question=f'Question {n}', correct_answer=f'Answer {n}', is_correct=False)
+                   for n in range(1, 78)]
+        self.app.session_state['home_review_attempts_navigation-user'] = [dict(topic='Biology', answers=answers)]
+        self.app.run()
+
+        def check_page(n):
+            self.assertEqual(self.app.selectbox(key='review_mistakes_page').value, n)
+            self.assertEqual(self.app.button(key='review_mistakes_prev').disabled, n == 1)
+            self.assertEqual(self.app.button(key='review_mistakes_next').disabled, n == 77)
+            self.assertIn(f'Question {n}', [m.value for m in self.app.markdown])
+            reveals = [c for c in self.app.checkbox if c.label == 'Reveal answer']
+            self.assertEqual(len(reveals), 1)
+            self.assertFalse(reveals[0].value)
+            return reveals[0]
+
+        check_page(1).check().run()
+        self.assertIn('Answer 1', [m.value for m in self.app.markdown])
+        self.click('review_mistakes_next', 'home')
+        check_page(2)
+        self.assertNotIn('Answer 1', [m.value for m in self.app.markdown])
+        self.assertNotIn('Answer 2', [m.value for m in self.app.markdown])
+        self.app.selectbox(key='review_mistakes_page').set_value(77).run()
+        check_page(77)
+        self.click('review_mistakes_prev', 'home')
+        check_page(76)
+
+    def test_review_filter_and_last_marked_card(self):
+        key = 'home_review_attempts_navigation-user'
+        self.app.session_state[key] = self.app.session_state[key] + [
+            dict(topic='Math', answers=[dict(question='What is 2 + 2?', is_correct=False)])]
+        deck = 'knowledge_cards_v2_local'
+        self.app.session_state[deck] = dict(owner='navigation-user', again=['One', 'Two'],
+            cards=[dict(question='One', answer='First'), dict(question='Two', answer='Second')])
+        self.app.run()
+        self.click('review_mistakes_next', 'home')
+        self.app.selectbox(key='review_topic').set_value('Math').run()
+        self.assertEqual(self.app.selectbox(key='review_mistakes_page').value, 1)
+        self.assertTrue(self.app.button(key='review_mistakes_next').disabled)
+        self.assertIn('What is 2 + 2?', [m.value for m in self.app.markdown])
+        self.click('review_cards_next', 'home')
+        next(c for c in self.app.checkbox if c.label == 'Show answer').check().run()
+        next(b for b in self.app.button if b.label == 'Got it ✓').click().run()
+        self.assertRoute('home')
+        self.assertEqual(self.app.selectbox(key='review_cards_page').value, 1)
+        self.assertEqual(self.app.session_state[deck]['again'], ['One'])
+        self.assertFalse(next(c for c in self.app.checkbox if c.label == 'Show answer').value)
+        self.assertEqual(self.app.selectbox(key='review_topic').value, 'Math')
 
     def test_mistake_notebook_filter_reveal_and_reopen(self):
         def notebook_visible():

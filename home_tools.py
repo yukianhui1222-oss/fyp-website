@@ -19,6 +19,77 @@ def mark_reviewed(deck_key, question):
         deck['known'].append(question)
 
 
+def _review_page(kind, total):
+    """One-based picker and arrows share one position per queue."""
+    prefix = f'review_{kind}'
+    key = f'{prefix}_page'
+    page = min(st.session_state.get(key, 1), total)
+    if st.session_state.get(key, 1) > total:
+        st.session_state[key] = page
+    with st.container(key=f'{prefix}_pager', horizontal=True, vertical_alignment='center'):
+        st.button('Previous', icon=':material/chevron_left:', key=f'{prefix}_prev',
+                  disabled=page == 1, on_click=st.session_state.update, args=({key: page - 1},))
+        position = st.selectbox('Jump to question' if kind == 'mistakes' else 'Jump to card',
+                                range(1, total + 1), format_func=lambda n: f'{n} / {total}',
+                                key=key, label_visibility='collapsed')
+        st.button('Next', icon=':material/chevron_right:', key=f'{prefix}_next',
+                  disabled=page == total, on_click=st.session_state.update, args=({key: page + 1},))
+    return position - 1
+
+
+def _review_question(item, key, *, flashcard=False):
+    st.write(str(item.get('question', '')))
+    revealed = st.checkbox('Show answer' if flashcard else 'Reveal answer', key=key)
+    if revealed:
+        with st.container(key=f'{key}_solution'):
+            st.write(str(item.get('answer' if flashcard else 'correct_answer', '')))
+            if item.get('explanation'):
+                st.write(str(item['explanation']))
+    return revealed
+
+
+@st.fragment
+def _review_pages(owner, mistakes, unavailable):
+    # Paging and revealing an answer should not rerun the upload form or
+    # fetch documents and quiz history again.
+    cards = [(key, card) for key, deck in sorted(st.session_state.items())
+             if key.startswith('knowledge_cards_v2_') and isinstance(deck, dict) and deck.get('owner') == owner
+             for card in deck.get('cards', []) if card['question'] in deck.get('again', [])]
+    count = '—' if unavailable else len(mistakes)
+    errors, marked = st.tabs([f'Mistakes · {count}', f'Flashcards · {len(cards)}'])
+    with errors:
+        if unavailable:
+            st.caption('Quiz history could not be loaded. Refresh to try again.')
+        elif not mistakes:
+            st.caption('No saved incorrect answers to review.')
+        else:
+            topics = sorted({str(a.get('topic', 'Quiz')) for a, _ in mistakes})
+            selected = mistakes
+            if len(topics) > 1:
+                topic = st.selectbox('Filter by document', [None] + topics, key='review_topic',
+                                     format_func=lambda value: 'All documents' if value is None else value,
+                                     label_visibility='collapsed', on_change=st.session_state.pop,
+                                     args=('review_mistakes_page', None))
+                if topic is not None:
+                    selected = [(a, q) for a, q in mistakes if str(a.get('topic', 'Quiz')) == topic]
+            index = _review_page('mistakes', len(selected))
+            attempt, question = selected[index]
+            source = escape(str(attempt.get('topic', 'Quiz')))
+            st.html(f'<div class="review-source" title="{source}">{source}</div>')
+            identity = (owner, attempt.get('attempt_id'), source, question.get('question'))
+            _review_question(question, f'home_mistake_{index}_{hash(identity)}')
+    with marked:
+        if not cards:
+            st.caption('Cards you mark “Practice again” will appear here.')
+        else:
+            index = _review_page('cards', len(cards))
+            key, card = cards[index]
+            identity = f"{key}_{hash(card['question'])}_{index}"
+            revealed = _review_question(card, f'home_card_reveal_{identity}', flashcard=True)
+            st.button('Got it ✓', key=f'home_card_done_{identity}', disabled=not revealed,
+                      on_click=mark_reviewed, args=(key, card['question']))
+
+
 def _render_notebook(owner, attempts, mistakes):
     # The review queue already fetched this account's history. Opening the
     # notebook should only change the view, not request the same records again.
@@ -80,47 +151,17 @@ def render_home_tools(uid, token, fetch_attempts):
         st.button('All subjects →', key='home_all_subjects', on_click=navigate_to, args=('library',))
 
     with review, st.container(key='home_review_queue'):
-        st.html('<div class="home-section-heading"><h3 id="studio-review">Review queue</h3></div>')
+        with st.container(key='review_header', horizontal=True, vertical_alignment='center'):
+            st.html('<div class="home-section-heading"><h3 id="studio-review">Review queue</h3></div>')
+            refresh = st.button('Refresh', key='home_refresh_review', icon=':material/refresh:')
         owner = uid or 'guest'
         cache_key = f'home_review_attempts_{owner}'
-        refresh = st.button('Refresh', key='home_refresh_review', icon=':material/refresh:')
         if cache_key not in st.session_state or refresh:
             attempts, error = fetch_attempts(uid, token) if uid and token else (st.session_state.get('guest_quiz_attempts', []), None)
             st.session_state[cache_key] = None if error else attempts
         attempts = st.session_state.get(cache_key)
         mistakes = [(a, q) for a in (attempts or []) for q in a.get('answers', []) if q.get('is_correct') is False]
-        cards = [(key, deck, card) for key, deck in st.session_state.items()
-                 if key.startswith('knowledge_cards_v2_') and isinstance(deck, dict) and deck.get('owner') == owner
-                 for card in deck.get('cards', []) if card['question'] in deck.get('again', [])]
-        left, right = st.columns(2)
-        with left:
-            st.metric('Incorrect answers', len(mistakes) if attempts is not None else '—')
-        with right:
-            st.metric('Marked cards', len(cards))
-        st.caption('Saved quiz mistakes and flashcards marked this session.')
-        if attempts is None:
-            st.caption('Quiz history could not be loaded. Refresh to try again.')
-        if not mistakes and not cards and attempts is not None:
-            st.caption('Nothing to review yet.')
-        with st.expander('Review incorrect answers', expanded=False):
-            for index, (attempt, question) in enumerate(mistakes):
-                st.caption(str(attempt.get('topic', 'Quiz')))
-                st.write(str(question.get('question', '')))
-                if st.checkbox('Reveal answer', key=f'home_mistake_{index}'):
-                    st.write(str(question.get('correct_answer', '')))
-                    st.write(str(question.get('explanation', '')))
-            if not mistakes:
-                st.caption('No saved incorrect answers to show.' if attempts is not None else 'Refresh the review list to retry loading.')
-        with st.expander('Practice marked flashcards', expanded=False):
-            for index, (key, deck, card) in enumerate(cards):
-                st.write(card['question'])
-                revealed = st.checkbox('Show answer', key=f'home_card_reveal_{key}_{index}')
-                if revealed:
-                    st.write(card['answer'])
-                    st.write(str(card.get('explanation', '')))
-                st.button('Got it ✓', key=f'home_card_done_{key}_{index}', disabled=not revealed, on_click=mark_reviewed, args=(key, card['question']))
-            if not cards:
-                st.caption('Cards you mark “Practice again” will appear here.')
+        _review_pages(owner, mistakes, attempts is None)
 
     _render_notebook(owner, attempts, mistakes)
     with st.container(key='home_learning_guide'):
