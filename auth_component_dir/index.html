@@ -58,7 +58,7 @@
         </header>
         <div class="form-wrapper">
           <div class="auth-header">
-            <h2 id="auth-title">Welcome back</h2>
+            <h2 id="auth-title"><span>Welcome</span> <em>back</em></h2>
             <p id="auth-subtitle">Sign in to your study space.</p>
           </div>
           <div id="error-message" class="error-msg" role="alert"></div>
@@ -66,15 +66,19 @@
             <form novalidate onsubmit="event.preventDefault(); handleLogin()">
               <div class="field">
                 <label for="login-identifier">Email, phone or username</label>
-                <input type="text" id="login-identifier" placeholder="you@example.com" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+                <div class="login-input">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2c0-7 16-7 16 0v2"/></svg>
+                  <input type="text" id="login-identifier" placeholder="you@example.com" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+                </div>
               </div>
               <div class="field">
                 <div class="password-heading">
                   <label for="login-password">Password</label>
                   <button type="button" onclick="handleForgotPassword()" class="forgot-password">Forgot password?</button>
                 </div>
-                <div class="password-field">
-                  <input type="password" id="login-password" placeholder="Enter your password" autocomplete="current-password" required>
+                <div class="password-field login-input">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>
+                  <input type="password" id="login-password" placeholder="Your password" autocomplete="current-password" required>
                   <button type="button" aria-label="Show password" class="toggle-password" onclick="togglePasswordVisibility('login-password', this)">Show</button>
                 </div>
               </div>
@@ -358,7 +362,8 @@
 
     function switchTab(tabStr) {
       const login = tabStr === 'login';
-      document.getElementById('auth-title').textContent = login ? 'Welcome back' : 'Create account';
+      document.querySelector('#auth-title span').textContent = login ? 'Welcome' : 'Create';
+      document.querySelector('#auth-title em').textContent = login ? 'back' : 'account';
       document.getElementById('auth-subtitle').textContent = login ? 'Sign in to your study space.' : 'Set up your study space.';
       for (const name of ['login', 'signup']) {
         document.getElementById('tab-' + name).classList.toggle('active', tabStr === name);
