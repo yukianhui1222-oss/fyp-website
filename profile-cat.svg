@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 412" fill="none">
+  <title>DocuMind's cat tuning in at sunset</title>
+  <defs>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#ffe78c"/><stop offset="1" stop-color="#ff9274"/>
+    </linearGradient>
+    <path id="star" d="M0-17Q2-2 14 0Q2 2 0 17Q-2 2-14 0Q-2-2 0-17Z"/>
+    <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse">
+      <circle cx="3.5" cy="3.5" r="1.1" fill="#6a4ea7"/>
+    </pattern>
+  </defs>
+  <circle cx="236" cy="227" r="159" fill="url(#sun)"/>
+  <circle cx="236" cy="227" r="174" stroke="#fff4d8" stroke-width="2" stroke-dasharray="7 9"/>
+  <path fill="#fff8df" d="M20 177q2-16 24-16c8-36 56-37 64-5q24-4 29 21ZM256 123q1-11 18-11c4-28 43-28 48-3q19 1 22 14ZM281 239q2-16 25-16 15-42 54-24v40Z"/>
+  <path d="M0 412Q73 358 127 366Q214 374 258 329T360 297V412Z" fill="#8876d6"/>
+  <path d="M360 325Q320 308 267 351T150 412H360Z" fill="url(#dots)"/>
+  <g stroke="#272341" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#star" x="308" y="48" fill="#fffdea" stroke-width="2.6"/>
+    <use href="#star" x="47" y="236" fill="#ff785b" stroke-width="2.4"/>
+    <use href="#star" x="208" y="34" fill="#ffd469" stroke-width="2.6"/>
+    <path d="M272 174l-5-24 20-9 5 23" stroke-width="4"/>
+    <g fill="#272341" stroke="none">
+      <ellipse cx="267" cy="175" rx="7" ry="5" transform="rotate(-20 267 175)"/>
+      <ellipse cx="287" cy="166" rx="7" ry="5" transform="rotate(-20 287 166)"/>
+    </g>
+    <path d="M112 91 107 69l13 3" stroke-width="4"/><ellipse cx="107" cy="92" rx="6" ry="4" fill="#272341"/>
+    <!-- Book spines, pages and a ribbon. -->
+    <path d="M67 363h228q23 0 23 24t-23 25H67Z" fill="#f87960"/>
+    <path d="M67 370h190q17 15 0 35H67q7-15 0-35Z" fill="#fff9e4"/>
+    <path d="M81 383h153m-157 10h161" stroke="#dfb994" stroke-width="2"/>
+    <path d="M96 382h25v30l-12-8-13 8Z" fill="#ffd469"/>
+    <path d="M282 375v25m10-25v25" stroke="#ffd4b2"/>
+    <path d="M91 363q-22 1-22-20t22-21h182v41Z" fill="#61c9aa"/>
+    <path d="M273 329H130q-14 13 0 27h143q-7-13 0-27Z" fill="#fff9e4"/>
+    <path d="M140 342h120" stroke="#dfb994" stroke-width="2"/>
+    <path d="M97 332v20m9-20v20" stroke="#dfffe1"/>
+    <!-- A curled tail with a cream tip. -->
+    <path d="M238 306C334 351 286 240 330 259" stroke-width="30"/>
+    <path d="M321 261q3-5 10-2" stroke-width="22" stroke="#fff4ce"/>
+    <path d="M138 221Q105 255 110 319Q182 325 258 321Q292 229 208 219Z" fill="#272341"/>
+    <path d="M135 318q9-50 50-48t48 48Z" fill="#fff4db"/>
+    <g transform="rotate(-9 170 206)">
+      <path d="M81 219C56 62 275 63 264 213" stroke-width="19"/>
+      <path d="M81 219C56 62 275 63 264 213" stroke="#ff866a" stroke-width="12"/>
+      <path d="M92 199 97 119q2-12 12-4l37 35q26-5 51 1l44-37q9-6 9 6l-1 79c32 100-190 104-157 0Z" fill="#272341"/>
+      <path d="m108 135 22 21-25 12Zm130-2-24 24 24 11Z" fill="#f99791" stroke="none"/>
+      <path d="m131 177 8-3m62 0 8 3" stroke="#7f759c"/>
+      <g stroke="none" fill="#ffe58a">
+        <ellipse cx="131" cy="209" rx="19" ry="22"/><ellipse cx="204" cy="209" rx="19" ry="22"/>
+      </g>
+      <g stroke="none" fill="#181329">
+        <ellipse cx="126" cy="207" rx="10" ry="15"/><ellipse cx="199" cy="207" rx="10" ry="15"/>
+        <circle cx="122" cy="201" r="4" fill="white"/><circle cx="195" cy="201" r="4" fill="white"/>
+      </g>
+      <path d="M161 228q7-4 14 0l-7 7Z" fill="#ff9880" stroke="none"/>
+      <path d="M155 236q6 7 13-1 7 8 12 1" stroke="#ffeed2" stroke-width="2.4"/>
+      <rect x="67" y="185" width="33" height="65" rx="16" fill="#ff8063"/>
+      <rect x="246" y="185" width="33" height="65" rx="16" fill="#ff8063"/>
+      <path d="M82 194v44m180-44v44" stroke="#ffcb8a" stroke-width="5"/>
+      <path d="m112 232-33-8m34 18-30 5m139-15 34-8m-35 18 29 5" stroke-width="2.4"/>
+    </g>
+    <path d="M100 319C96 286 155 288 151 319q-2 12-14 9-7 4-15 0-21 5-22-9ZM199 319C198 286 255 289 251 319q-1 12-15 9-8 4-16 0-20 5-21-9Z" fill="#fff4db"/>
+    <path d="m119 319 2 9m14-9 2 9m81-9 2 9m14-9 2 9" stroke-width="2.5"/>
+  </g>
+</svg>

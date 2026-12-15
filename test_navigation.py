@@ -105,6 +105,74 @@ class NavigationTests(unittest.TestCase):
             self.click('toggle_navigation', 'home')
             self.click('toggle_navigation', 'home')
 
+    def test_profile_save_reopen_and_remove_photo(self):
+        self.click('nav_edit_profile_btn', 'profile')
+        self.app.text_input(key='profile_display_name').set_value('  Ada Lee  ')
+        self.app.text_input(key='profile_phone').set_value('+60123456789')
+        self.app.selectbox(key='profile_role').set_value('Student')
+        self.app.selectbox(key='profile_gender').set_value('Female')
+        self.app.text_input(key='profile_birth_date').set_value('2001-04-20')
+        self.app.text_area(key='profile_bio').set_value('  Studying biology.  ')
+        self.click('profile_preset_1', 'profile')
+        avatar = self.app.session_state['temp_avatar']
+        self.assertTrue(avatar.startswith('data:image/'))
+        self.click('profile_save_btn', 'home')
+        saved = self.app.session_state['user_profile']
+        expected = dict(uid='navigation-user', name='Ada Lee', phone='+60123456789',
+                        role='Student', gender='Female', birth_date='2001-04-20',
+                        bio='Studying biology.', avatar=avatar)
+        self.assertEqual({key: saved[key] for key in expected}, expected)
+        self.click('nav_edit_profile_btn', 'profile')
+        self.assertEqual(self.app.text_input(key='profile_display_name').value, 'Ada Lee')
+        self.assertEqual(self.app.session_state['temp_avatar'], avatar)
+        self.click('remove_avatar_btn', 'profile')
+        self.click('profile_save_btn', 'home')
+        self.assertEqual(self.app.session_state['user_profile']['avatar'], '')
+
+    def test_profile_cancel_discards_draft(self):
+        self.click('nav_edit_profile_btn', 'profile')
+        self.app.text_input(key='profile_display_name').set_value('Draft name')
+        self.click('profile_preset_2', 'profile')
+        self.assertTrue(self.app.session_state['temp_avatar'])
+        self.click('profile_preset_0', 'profile')
+        self.assertEqual(self.app.session_state['temp_avatar'], '')
+        self.click('profile_preset_5', 'profile')
+        self.click('profile_cancel_btn', 'home')
+        self.click('nav_edit_profile_btn', 'profile')
+        self.assertEqual(self.app.text_input(key='profile_display_name').value, 'Navigation Tester')
+        self.assertEqual(self.app.session_state['temp_avatar'], '')
+
+    def test_profile_rejects_blank_name(self):
+        self.click('nav_edit_profile_btn', 'profile')
+        self.app.text_input(key='profile_display_name').set_value('   ')
+        self.click('profile_save_btn')
+        self.assertTrue(any('name' in error.value.lower() for error in self.app.error))
+        self.assertEqual(self.app.session_state['user_profile']['name'], 'Navigation Tester')
+        self.click('profile_cancel_btn', 'home')
+
+    def test_profile_failed_save_keeps_draft_and_document(self):
+        from profile_design import render_profile_editor
+
+        self.open_results()
+        self.click('nav_edit_profile_btn', 'profile')
+        self.app.text_input(key='profile_display_name').set_value('Ada <Lee>')
+        self.click('profile_preset_3', 'profile')
+        photo = self.app.session_state['temp_avatar']
+        preview = '\n'.join(e.proto.body for e in self.app.get('html'))
+        self.assertIn('Ada &lt;Lee&gt;', preview)
+        self.assertIn('50%', preview)
+        save = Mock(return_value=(False, 'Unable to save'))
+        with patch('profile_design.render_profile_editor',
+                   side_effect=lambda _, process: render_profile_editor(save, process)):
+            self.click('profile_save_btn')
+        self.assertTrue(any('Unable to save' in e.value for e in self.app.error))
+        self.assertEqual(save.call_args.kwargs['avatar'], photo)
+        self.assertEqual(self.app.session_state['user_profile']['name'], 'Navigation Tester')
+        self.assertEqual(self.app.text_input(key='profile_display_name').value, 'Ada <Lee>')
+        self.assertEqual(self.app.session_state['temp_avatar'], photo)
+        self.click('profile_save_btn', 'results')
+        self.assertEqual(self.app.session_state['user_profile']['name'], 'Ada <Lee>')
+
     def test_results_round_trips_and_document_entries(self):
         self.click('load_doc_navigation-doc', 'results')
         rendered = '\n'.join(e.value for e in self.app.markdown)

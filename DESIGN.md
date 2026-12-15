@@ -17,5 +17,7 @@ dashboard when opening a saved document. Stack panels on narrow screens, check
 the document tabs and popovers, and honor reduced motion.
 
 Shared styles live in ui_theme.css. studio.css covers the rail, dashboard and
-reader. library_studio.css and account_studio.css are scoped by page. Sign-in
-and the bookshelf are embedded components with their own styles.
+reader. library_studio.css and account_studio.css are scoped by page.
+profile_design.py loads profile_studio.css and the member card artwork only
+when the profile editor is open. Sign-in and the bookshelf are embedded
+components with their own styles.
