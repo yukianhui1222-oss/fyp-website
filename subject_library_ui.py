@@ -21,6 +21,29 @@ LIBRARY_HERO = f"""
 """
 
 
+def _count_icon(shapes):
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" stroke="#272341" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">{shapes}</svg>'
+    data = b64encode(svg.encode("utf-8")).decode("ascii")
+    return f'<img src="data:image/svg+xml;base64,{data}" alt="">'
+
+
+_BOOK_ICON = _count_icon("""
+    <g transform="rotate(-9 20 20)">
+      <path fill="#b2a4ff" d="M12 4h21v31H12a5 5 0 0 1-5-5V9a5 5 0 0 1 5-5Z"/>
+      <path fill="#fff9ed" d="M33 28H11a3.5 3.5 0 0 0 0 7h22l-2-3.5Z"/>
+      <path d="M13 4v24m5-16h10m-10 5h6"/>
+    </g>""")
+_DOCUMENTS_ICON = _count_icon("""
+    <path fill="#7ddac3" d="M5 10h22v26H5z"/>
+    <path fill="#fff9ed" d="M12 4h16l7 7v19H12z"/>
+    <path fill="#7ddac3" d="M28 4v7h7Z"/>
+    <path d="M17 16h12m-12 5h12m-12 5h6"/>""")
+_FOLDER_ICON = _count_icon("""
+    <path fill="#ff997a" d="M3 30V9q0-3 3-3h9l4 5h14q3 0 3 3v16Z"/>
+    <path fill="#ffcf55" d="M3 31l3-12q.5-2 3-2h27q2 0 1.5 2l-3 12q-.5 3-4 3H6q-4 0-3-3Z"/>
+    <path d="M11 23h9"/>""")
+
+
 def open_course_material(doc):
     st.session_state.ocr_results = dict(doc, filename=doc.get('title', 'Untitled'), lang=doc.get('language', 'Chinese'), time=0.0, is_loaded_from_db=True)
     try:
@@ -72,12 +95,12 @@ def render_library(api_key):
         folder_docs = [doc for doc in docs if doc.get('folder_id', '') == folder_id]
         counts.html(f"""
             <div class="library-counts">
-              <div><strong>{len(folder_docs)}</strong>In this subject</div>
-              <div><strong>{len(docs)}</strong>All documents</div>
-              <div><strong>{len(folders)}</strong>Folders</div>
+              <div>{_BOOK_ICON}<strong>{len(folder_docs)}</strong><span>In this subject</span></div>
+              <div>{_DOCUMENTS_ICON}<strong>{len(docs)}</strong><span>All documents</span></div>
+              <div>{_FOLDER_ICON}<strong>{len(folders)}</strong><span>Folders</span></div>
             </div>
         """)
-    files_tab, paper_tab = st.tabs(['Course materials', 'Practice paper'])
+    files_tab, paper_tab = st.tabs([':material/auto_stories: Course materials', ':material/assignment: Practice paper'])
     with files_tab:
         manage, browse = st.columns([1, 2], gap="medium")
         with manage, st.container(key="library_manage_zone"):
