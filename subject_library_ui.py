@@ -142,10 +142,13 @@ def _paper_sources(candidates, uid, folder_id):
                       on_click=st.session_state.update, args=(dict.fromkeys(keys.values(), checked),))
     selected = []
     with st.container(key='paper_folders', horizontal=True):
-        for doc_id, key in keys.items():
+        for index, (doc_id, key) in enumerate(keys.items()):
             title = str(candidates[doc_id].get('title') or doc_id).replace('_', ' ')
-            if st.checkbox(title, key=key):
-                selected.append(doc_id)
+            # Keep the visible filename independent of Streamlit's checkbox markup.
+            with st.container(key=f'paper_tile_{index}', gap=None):
+                st.html(f'<div class="paper-file" aria-hidden="true"><span class="paper-filename">{escape(title)}</span></div>')
+                if st.checkbox(title, key=key, width='stretch'):
+                    selected.append(doc_id)
     return selected
 
 

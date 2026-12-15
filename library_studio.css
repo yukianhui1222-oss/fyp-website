@@ -416,57 +416,95 @@ div.st-key-paper_folders {
 .st-key-paper_folders > div:nth-child(4n+2) { --folder: #ff9c80; --wash: #ffefe9; }
 .st-key-paper_folders > div:nth-child(4n+3) { --folder: #ffce5e; --wash: #fff6da; }
 .st-key-paper_folders > div:nth-child(4n) { --folder: #80d6bc; --wash: #e3f7f0; }
-div.st-key-page_view_library .st-key-paper_folders [data-testid="stCheckbox"] {
-  padding: 0; border: none; background: transparent !important; width: 100%;
-}
-.st-key-paper_folders label {
-  position: relative; display: flex; flex-direction: column; align-items: center;
-  justify-content: flex-start; margin: 0; gap: 9px; width: 100%; min-width: 0;
-  padding: 17px 9px 10px; cursor: pointer; border-radius: 14px;
+/* Native controls cover the tile. Its illustration, check and text have their
+   own layout so changes to the widget's internal HTML cannot shift the title. */
+.st-key-paper_folders [class*="st-key-paper_tile_"] {
+  position: relative;
+  width: 100% !important;
+  min-width: 0;
+  border-radius: 14px;
+  overflow: hidden;
   transition: background-color .16s ease;
 }
-.st-key-paper_folders label:has(input:checked) { background: var(--wash); }
-.st-key-paper_folders label:hover { box-shadow: inset 0 0 0 2px var(--folder); }
-.st-key-paper_folders label:has(input:focus-visible) { outline: 2px solid #6747bf; }
-.st-key-paper_folders label > :is(span, div):first-child {
-  position: absolute; left: auto; right: 9px; top: 9px; margin: 0; z-index: 1;
+.st-key-paper_folders [class*="st-key-paper_tile_"]:has(input:checked) { background: var(--wash); }
+.st-key-paper_folders [class*="st-key-paper_tile_"]:hover { box-shadow: inset 0 0 0 2px var(--folder); }
+.st-key-paper_folders [class*="st-key-paper_tile_"]:has(input:focus-visible) { outline: 2px solid #6747bf; }
+.st-key-paper_folders [class*="st-key-paper_source_"] {
+  position: absolute !important;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 1;
+  opacity: 0;
+  overflow: hidden;
 }
-.st-key-paper_folders label > input + div {
-  padding: 0; margin: 0; width: 100%; min-width: 0;
+div.st-key-page_view_library .st-key-paper_folders :is([data-testid="stCheckbox"], label) {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  cursor: pointer;
 }
-.st-key-paper_folders label::before {
-  content: ""; display: block; width: 72px; height: 58px; flex: none;
+.paper-file {
+  position: relative;
+  height: calc(94px + 2.6em);
+  width: 100%;
+  min-width: 0;
+  font-size: .9rem;
+  color: var(--lib-ink);
+}
+.paper-filename {
+  position: absolute;
+  inset: auto 9px 10px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  height: 2.6em;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.st-key-paper_folders [class*="st-key-paper_tile_"]::after {
+  content: "";
+  position: absolute;
+  right: 9px; top: 9px;
+  width: 16px; height: 16px;
+  border-radius: 4px;
+  box-sizing: border-box;
+  border: 1px solid #aaa1bf;
+  background: white;
+  pointer-events: none;
+}
+.st-key-paper_folders [class*="st-key-paper_tile_"]:has(input:checked)::after {
+  background: #654bc4 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 8 3.5 3.5L13 5' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  border-color: #654bc4;
+}
+.paper-file::before {
+  content: ""; position: absolute; top: 17px; left: 50%; transform: translateX(-50%); width: 72px; height: 58px; flex: none;
   background: var(--folder);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 64'%3E%3Cpath d='M5 52V11Q5 5 11 5H31L39 13H67Q73 13 73 19V53Q73 59 67 59H11Q5 59 5 52Z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-.st-key-paper_folders label::after {
+.paper-file::after {
   content: ""; position: absolute; top: 17px; left: 50%; transform: translateX(-50%);
   width: 72px; height: 58px; pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 64' fill='none' stroke='%23272341' stroke-width='2.3' stroke-linejoin='round'%3E%3Cpath d='M5 52V11Q5 5 11 5H31L39 13H67Q73 13 73 19V53Q73 59 67 59H11Q5 59 5 52Z'/%3E%3Cpath fill='%23fffaf2' d='M12 26L10 17 57 10 61 26Z'/%3E%3Cpath fill='white' d='M16 26V19H67V26Z'/%3E%3Cpath fill='white' fill-opacity='.16' d='M5 54L2 30Q1 25 7 25H72Q78 25 77 31L73 54Q72 60 66 60H12Q6 60 5 54Z'/%3E%3Crect x='12' y='33' width='21' height='7' rx='2' fill='%23fffaf2'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-.st-key-paper_folders label [data-testid="stMarkdownContainer"] {
-  margin: 0 !important; padding: 0 !important; width: 100%; min-width: 0;
-  position: relative; height: 2.34rem;
+.st-key-paper_folders [class*="st-key-paper_tile_"]:not(:has(input:checked)) .paper-file::before { opacity: .45; }
+.st-key-paper_folders [class*="st-key-paper_tile_"]:is(:hover, :has(input:focus-visible)) .paper-filename {
+  z-index: 1; pointer-events: none; height: auto; min-height: 2.6em;
+  -webkit-line-clamp: 5; background: white; border-radius: 5px;
 }
-.st-key-paper_folders label p {
-  color: var(--lib-ink) !important; font-size: .9rem !important; font-weight: 600 !important;
-  text-align: center; overflow-wrap: anywhere; line-height: 1.3 !important;
-  height: 2.6em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
-}
-.st-key-paper_folders label:has(input:focus-visible) p,
-.st-key-paper_folders label p:hover {
-  position: absolute; bottom: 0; width: 100%; z-index: 2;
-  background: var(--wash); height: auto; min-height: 2.6em; -webkit-line-clamp: unset;
-  border-radius: 5px; max-height: 7.8em; overflow: auto;
-}
-.st-key-paper_folders label:not(:has(input:checked)) p { background: #fff; }
-.st-key-paper_folders label:not(:has(input:checked))::before { opacity: .45; }
+.st-key-paper_folders [class*="st-key-paper_tile_"]:has(input:checked) .paper-filename { background: var(--wash); }
 @media(max-width: 980px) {
   div.st-key-paper_builder { grid-template-columns: minmax(0, 1fr); }
 }
 @media(max-width: 540px) {
   div.st-key-paper_folders { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-height: 420px; }
-  .st-key-paper_folders label > :is(span, div):first-child { right: 6px; top: 6px; }
+  .st-key-paper_folders [class*="st-key-paper_tile_"]::after { right: 6px; top: 6px; }
   div.st-key-paper_selection_bar button[data-testid] { padding-inline: 6px !important; }
 }
 div.st-key-page_view_library .st-key-library_paper_zone .paper-blueprint {
