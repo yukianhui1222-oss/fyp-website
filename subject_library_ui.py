@@ -152,9 +152,8 @@ def render_library(api_key):
             </div>
         """)
     files_tab, paper_tab = st.tabs([':material/auto_stories: Course materials', ':material/assignment: Practice paper'])
-    with files_tab:
-        manage, browse = st.columns([1, 2], gap="medium")
-        with manage, st.container(key="library_manage_zone"):
+    with files_tab, st.container(key="library_materials", horizontal=True, gap="medium"):
+        with st.container(key="library_manage_zone"):
             st.html('<h2 class="library-title"><span aria-hidden="true">01</span>Organize</h2>')
             with st.expander('＋ Create a subject folder', expanded=not bool(folders)):
                 with st.form('create_subject_folder'):
@@ -180,7 +179,7 @@ def render_library(api_key):
                         st.error('Documents were not moved. Please retry. Their contents have not been removed.')
                     else:
                         st.rerun()
-        with browse, st.container(key="library_browse_zone"):
+        with st.container(key="library_browse_zone"):
             st.html('<h2 class="library-title"><span aria-hidden="true">02</span>Bookshelf</h2>')
             if docs is None:
                 st.caption('Documents unavailable. Retry loading the library above.')
