@@ -1868,7 +1868,7 @@ Official Explanation: {q.get('explanation', '')}"""
                               key="finish_quiz_action_btn", on_click=finish_quiz, args=(review_mode,))
 
 
-def copy_to_clipboard(text, label="Copy"):
+def copy_to_clipboard(text, label="Copy", *, stretch=False):
     """Creates a small HTML button to copy text to the clipboard"""
     escaped_text = json.dumps(text) # Safely escape for JS
     button_id = f"copy-btn-{abs(hash(label + text[:20]))}" # Ensure positive ID for CSS
@@ -1913,7 +1913,7 @@ def copy_to_clipboard(text, label="Copy"):
                 font-family: 'Inter', sans-serif !important;
                 box-shadow: 0 2px 4px rgba(99, 102, 241, 0.02) !important;
                 white-space: nowrap !important;
-                width: auto !important;
+                width: {"100%" if stretch else "auto"} !important;
                 box-sizing: border-box !important;
                 -webkit-text-size-adjust: 100% !important;
                 text-size-adjust: 100% !important;
@@ -1974,6 +1974,51 @@ def copy_to_clipboard(text, label="Copy"):
         </script>
     """
     components.html(html_code, height=44)
+
+def render_summary_reader(summary):
+    """Keep the outline and its targets in sync without reformatting the Markdown."""
+    import re
+    from html import escape
+
+    lines = summary.splitlines()
+    headings = []
+    fenced = False
+    for index, line in enumerate(lines):
+        if line.lstrip().startswith(('```', '~~~')):
+            fenced = not fenced
+        match = re.match(r'^#{1,3}\s+(.+)', line) if not fenced else None
+        if match:
+            headings.append((index, match.group(1)))
+
+    minutes = max(1, (len(summary.split()) + 199) // 200)
+    with st.container(key="summary_layout", horizontal=True):
+        with st.container(key="summary_outline"):
+            stats = f"{minutes} min read"
+            if headings:
+                stats += f" · {len(headings)} section{'s' if len(headings) != 1 else ''}"
+            links = ''.join(
+                f'<a href="#summary-section-{n}"><span>{n + 1:02}</span>{escape(title)}</a>'
+                for n, (_, title) in enumerate(headings)
+            )
+            st.html(
+                f'<div class="summary-label">{"On this page" if headings else "Summary"}</div>'
+                f'<div class="summary-stats">{stats}</div>'
+                + (f'<nav aria-label="Summary sections">{links}</nav>' if links else '')
+            )
+            copy_to_clipboard(summary, "Copy Summary", stretch=True)
+
+        with st.container(key="summary_article"):
+            if not headings:
+                st.markdown(summary)
+                return
+            intro = '\n'.join(lines[:headings[0][0]])
+            if intro.strip():
+                st.markdown(intro)
+            for n, (start, _) in enumerate(headings):
+                end = headings[n + 1][0] if n + 1 < len(headings) else len(lines)
+                st.html(f'<span id="summary-section-{n}" class="summary-anchor"></span>')
+                st.markdown('\n'.join(lines[start:end]))
+
 
 def format_summary_for_sharing(summary_text, doc_fname, translation_text=None, result_lang=""):
     """Formats 100% complete summary text and optional translation for WhatsApp & Email."""
@@ -3767,8 +3812,6 @@ def _render_main():
         word_count = len(raw_text.split())
         is_saved = results.get('is_loaded_from_db', False)
 
-        st.markdown('<div id="document-workspace" class="results-heading"><h2>Document workspace</h2></div>', unsafe_allow_html=True)
-
         # Prepare data for Export popover (needed regardless of rename mode)
         from doc_generator import generate_docx
         docx_data = generate_docx(summary_result, translation_result, result_lang)
@@ -3781,10 +3824,27 @@ def _render_main():
         doc_id = results.get('id', '')
         rename_key = f"renaming_doc_{doc_id}"
 
-        if is_saved and st.session_state.get(rename_key, False):
+        renaming = is_saved and st.session_state.get(rename_key, False)
+        saved_badge = '<span>Cloud saved</span>' if is_saved else ""
+        duration = "" if is_saved else f" · Processed in {ocr_time:.1f}s"
+        page_label = "page" if page_count == 1 else "pages"
+        with st.container(key="results_toolbar", horizontal=True, vertical_alignment="center"):
+            st.markdown(
+                '<div id="document-workspace" class="results-heading">'
+                '<div class="workspace-label">Document workspace</div>'
+                f'<h2>{escape(filename)}</h2>'
+                f'<div class="reading-meta">{word_count:,} words · {page_count} {page_label}{duration}{saved_badge}</div></div>',
+                unsafe_allow_html=True,
+            )
+            if is_saved and not renaming:
+                if st.button("Rename", icon=":material/edit:", key=f"rename_btn_{doc_id}", help=f"Rename: {filename}"):
+                    st.session_state[rename_key] = True
+                    st.rerun()
+            render_export_and_share_popover(docx_data, md_data, results, summary_result, translation_result=translation_result, result_lang=result_lang, key_suffix="_main")
+
+        if renaming:
             # ── INLINE RENAME MODE ──────────────────────────────────────
-            rename_col, export_col_r, spacer_r = st.columns([3, 1.2, 1.5])
-            with rename_col:
+            with st.container(key="results_rename"):
                 with st.form(key=f"rename_form_{doc_id}", clear_on_submit=False):
                     typed_name = st.text_input(
                         "New document name",
@@ -3838,34 +3898,6 @@ def _render_main():
                 if cancelled:
                     st.session_state[rename_key] = False
                     st.rerun()
-            with export_col_r:
-                st.markdown("<div style='margin-top: 4px;'></div>", unsafe_allow_html=True)
-                render_export_and_share_popover(docx_data, md_data, results, summary_result, translation_result=translation_result, result_lang=result_lang, key_suffix="_r")
-        else:
-            badge_col, pencil_col, export_col = st.columns(
-                [5, 1.4, 1.6], gap="small", vertical_alignment="center"
-            )
-            with badge_col:
-                st.markdown(
-                    f'<div class="results-document" title="{escape(filename, quote=True)}">{escape(filename)}</div>',
-                    unsafe_allow_html=True
-                )
-            with pencil_col:
-                if is_saved:
-                    if st.button("Rename", icon=":material/edit:", key=f"rename_btn_{doc_id}", help=f"Rename: {filename}"):
-                        st.session_state[rename_key] = True
-                        st.rerun()
-            with export_col:
-                render_export_and_share_popover(docx_data, md_data, results, summary_result, translation_result=translation_result, result_lang=result_lang, key_suffix="_main")
-
-
-
-        # ── Row 3: Stats bar ─────────────────────────────────────────────
-        saved_badge = '<span>Cloud saved</span>' if is_saved else ""
-        duration = "" if is_saved else f" · Processed in {ocr_time:.1f}s"
-        page_label = "page" if page_count == 1 else "pages"
-        st.html(f'<div class="reading-meta">{word_count:,} words · {page_count} {page_label}{duration}{saved_badge}</div>')
-
         # Cloud Database Saving UI (Flat layout Notion-style)
         if not is_saved:
             with st.expander("Save to my library", expanded=False):
@@ -3930,38 +3962,8 @@ def _render_main():
             tab1, tab2, tab3, tab4 = st.tabs(["Summary", f"{result_lang} translation", "Mind map", "Quiz"])
             
             with tab1:
-                sum_col1, sum_col2 = st.columns([6, 4], vertical_alignment="center")
-                with sum_col1:
-                    st.caption("Key ideas from your document")
-                with sum_col2:
-                    copy_to_clipboard(summary_result, "Copy Summary")
-                
-                import re
-                summary_lines = summary_result.splitlines()
-                headings = []
-                fenced = False
-                for line_index, line in enumerate(summary_lines):
-                    if line.lstrip().startswith(('```', '~~~')):
-                        fenced = not fenced
-                    match = re.match(r'^#{1,3}\s+(.+)', line) if not fenced else None
-                    if match:
-                        headings.append((line_index, match.group(1)))
-                st.caption(f"About {max(1, (len(summary_result.split()) + 199) // 200)} min read · {len(headings)} sections")
-                if headings:
-                    with st.expander("On this page", expanded=False):
-                        st.html('<nav aria-label="Summary sections">' + ''.join(
-                            f'<p><a href="#summary-section-{n}">{escape(title)}</a></p>'
-                            for n, (_, title) in enumerate(headings)) + '</nav>')
-                    section_start = 0
-                    for n, (line_index, _) in enumerate(headings):
-                        if line_index > section_start:
-                            st.markdown('\n'.join(summary_lines[section_start:line_index]))
-                        st.html(f'<span id="summary-section-{n}" style="scroll-margin-top:90px"></span>')
-                        section_start = line_index
-                    st.markdown('\n'.join(summary_lines[section_start:]))
-                else:
-                    st.markdown(summary_result)
-                
+                render_summary_reader(summary_result)
+
                 # --- Quick Share Bar in Summary Tab ---
                 doc_fname = results.get('filename', 'DocuMind')
                 wa_text_tab = format_summary_for_sharing(summary_result, doc_fname, translation_result, result_lang)

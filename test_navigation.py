@@ -195,6 +195,26 @@ class NavigationTests(unittest.TestCase):
         self.click('profile_save_btn', 'results')
         self.assertEqual(self.app.session_state['user_profile']['name'], 'Ada <Lee>')
 
+    def test_summary_outline_matches_visible_sections(self):
+        self.open_results()
+        doc = self.app.session_state['ocr_results']
+        doc['summary'] = 'Introduction\n\n## A & B\n\n```python\n# Example\n```\n\n### Review\n- End'
+        self.app.run()
+        self.assertRoute('results')
+        html = '\n'.join(e.proto.body for e in self.app.get('html'))
+        self.assertIn('A &amp; B', html)
+        self.assertEqual(html.count('href="#summary-section-'), 2)
+        for n in range(2):
+            self.assertIn(f'id="summary-section-{n}"', html)
+        self.assertIn('Introduction', [e.value for e in self.app.markdown])
+        self.assertTrue(any('# Example' in e.value for e in self.app.markdown))
+
+        doc['summary'] = 'Plain summary without headings.'
+        self.app.run()
+        self.assertRoute('results')
+        self.assertIn(doc['summary'], [e.value for e in self.app.markdown])
+        self.assertFalse(any('href="#summary-section-' in e.proto.body for e in self.app.get('html')))
+
     def test_results_round_trips_and_document_entries(self):
         self.click('load_doc_navigation-doc', 'results')
         rendered = '\n'.join(e.value for e in self.app.markdown)
