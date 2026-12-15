@@ -3,7 +3,7 @@ from html import escape
 
 import streamlit as st
 import subject_library as library
-from home_design import notebook_heading, study_guide
+from home_design import empty_subjects, notebook_heading, study_guide
 from navigation import navigate_to
 
 
@@ -65,17 +65,19 @@ def _review_pages(owner, mistakes, unavailable):
         else:
             topics = sorted({str(a.get('topic', 'Quiz')) for a, _ in mistakes})
             selected = mistakes
-            if len(topics) > 1:
-                topic = st.selectbox('Filter by document', [None] + topics, key='review_topic',
-                                     format_func=lambda value: 'All documents' if value is None else value,
-                                     label_visibility='collapsed', on_change=st.session_state.pop,
-                                     args=('review_mistakes_page', None))
-                if topic is not None:
-                    selected = [(a, q) for a, q in mistakes if str(a.get('topic', 'Quiz')) == topic]
-            index = _review_page('mistakes', len(selected))
+            with st.container(key='review_controls'):
+                if len(topics) > 1:
+                    topic = st.selectbox('Filter by document', [None] + topics, key='review_topic',
+                                         format_func=lambda value: 'All documents' if value is None else value,
+                                         label_visibility='collapsed', on_change=st.session_state.pop,
+                                         args=('review_mistakes_page', None))
+                    if topic is not None:
+                        selected = [(a, q) for a, q in mistakes if str(a.get('topic', 'Quiz')) == topic]
+                index = _review_page('mistakes', len(selected))
             attempt, question = selected[index]
             source = escape(str(attempt.get('topic', 'Quiz')))
-            st.html(f'<div class="review-source" title="{source}">{source}</div>')
+            wrapped_source = source.replace('_', '_<wbr>')
+            st.html(f'<div class="review-source" title="{source}">{wrapped_source}</div>')
             identity = (owner, attempt.get('attempt_id'), source, question.get('question'))
             _review_question(question, f'home_mistake_{index}_{hash(identity)}')
     with marked:
@@ -133,8 +135,8 @@ def _render_notebook(owner, attempts, mistakes):
 
 
 def render_home_tools(uid, token, fetch_attempts):
-    subjects, review = st.columns(2, gap='medium')
-    with subjects, st.container(key='home_subject_shortcuts'):
+    tools = st.container(key='home_study_tools', horizontal=True)
+    with tools.container(key='home_subject_shortcuts'):
         st.html('<div class="home-section-heading"><h3>Subjects</h3></div>')
         try:
             folders = library.list_folders(uid, token) if uid and token else []
@@ -142,15 +144,13 @@ def render_home_tools(uid, token, fetch_attempts):
             folders = None
             st.caption('Subjects could not be loaded. Open your library to retry.')
         if folders:
-            columns = st.columns(min(len(folders), 2))
-            for index, folder in enumerate(folders[:4]):
-                with columns[index % 2]:
-                    st.button(folder['name'], icon=':material/folder:', key=f'home_subject_{folder["id"]}', on_click=open_subject, args=(folder['id'],), use_container_width=True)
+            for folder in folders[:4]:
+                st.button(folder['name'], icon=':material/folder:', key=f'home_subject_{folder["id"]}', on_click=open_subject, args=(folder['id'],), use_container_width=True)
         elif folders is not None:
-            st.caption('Create a folder to organize your notes.')
+            st.html(empty_subjects())
         st.button('All subjects →', key='home_all_subjects', on_click=navigate_to, args=('library',))
 
-    with review, st.container(key='home_review_queue'):
+    with tools.container(key='home_review_queue'):
         with st.container(key='review_header', horizontal=True, vertical_alignment='center'):
             st.html('<div class="home-section-heading"><h3 id="studio-review">Review queue</h3></div>')
             refresh = st.button('Refresh', key='home_refresh_review', icon=':material/refresh:')

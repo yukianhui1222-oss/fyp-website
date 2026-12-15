@@ -49,6 +49,14 @@ _IMAGES = {
 }
 
 
+def empty_subjects():
+    return f"""
+    <div class="subjects-empty">
+      <img src="{_IMAGES['library']}" width="76" alt="">
+      <span>Create a folder to organize your notes.</span>
+    </div>"""
+
+
 def notebook_heading(count):
     if count is None:
         status = "Quiz history unavailable"
