@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 450" fill="none">
+  <title>A black cat rests on a stack of books under the moon</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#6754b1" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#b2a4ff" stop-opacity=".65"/>
+    </linearGradient>
+    <linearGradient id="pages" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#e7d4bb"/>
+      <stop offset=".1" stop-color="#fff2d8"/>
+      <stop offset=".8" stop-color="#fff9ee"/>
+      <stop offset="1" stop-color="#e6d9c8"/>
+    </linearGradient>
+    <path id="star" d="M0-17C2-5 4-3 15 0 4 3 2 5 0 17-2 5-4 3-15 0-4-3-2-5 0-17Z"/>
+    <clipPath id="window"><path d="M92 345V222a212 212 0 0 1 424 0v123Z"/></clipPath>
+  </defs>
+  <g clip-path="url(#window)">
+    <rect x="85" width="440" height="350" fill="url(#sky)"/>
+    <path d="M64 268Q210 122 364 225T557 170V350H64Z" fill="#64529d"/>
+    <path d="M65 304Q170 290 339 237T541 260V350H65Z" fill="#a79be2"/>
+    <path d="M210 143C290 193 439 182 536 27" stroke="#d9d1ff" stroke-dasharray="3 6" opacity=".7"/>
+  </g>
+  <path d="M92 345V222a212 212 0 0 1 424 0v123" stroke="#a79be2" stroke-opacity=".35" stroke-width="1.5"/>
+  <circle cx="177" cy="109" r="67" fill="#fff0b6" opacity=".08"/>
+  <path d="M189 56A54 54 0 1 0 230 123 49 49 0 0 1 189 56Z" fill="#ffd471"/>
+  <g fill="#fdf3d4">
+    <use href="#star" transform="translate(245 99) scale(.8)"/>
+    <use href="#star" transform="translate(71 164) scale(.6)"/>
+    <use href="#star" transform="translate(372 66) scale(.55)"/>
+    <use href="#star" transform="translate(537 189) scale(.75)"/>
+    <circle cx="287" cy="44" r="2"/><circle cx="310" cy="98" r="3"/><circle cx="110" cy="45" r="2"/>
+    <circle cx="441" cy="118" r="2.5"/><circle cx="531" cy="109" r="2"/><circle cx="130" cy="191" r="3"/>
+    <circle cx="96" cy="213" r="2"/><circle cx="206" cy="87" r="2"/>
+  </g>
+  <g fill="#ff876c">
+    <use href="#star" transform="translate(486 78) scale(1.22)"/>
+    <use href="#star" transform="translate(105 147) scale(.44)"/>
+  </g>
+  <ellipse cx="307" cy="391" rx="274" ry="24" fill="#141126" opacity=".54"/>
+  <g stroke="#19162e" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+    <!-- A potted sprig on the right side of the shelf. -->
+    <path d="M513 337Q519 265 561 206M510 338Q511 276 478 245" stroke="#a4dcb9"/>
+    <path d="M535 256C500 229 506 185 516 183S550 221 535 256Z" fill="#c4eac1"/>
+    <path d="M538 251C549 192 582 178 593 183S582 235 538 251Z" fill="#92ddb9"/>
+    <path d="M516 306C516 260 464 230 457 240S468 295 516 306Z" fill="#6bbba0"/>
+    <path d="M516 307C526 262 582 243 587 256S558 305 516 307Z" fill="#a6e3bc"/>
+    <path d="M481 323H559L545 382Q543 390 533 390H507Q497 390 495 382Z" fill="#ff896a"/>
+    <path d="M483 331H557L554 344H486Z" fill="#da523b" stroke="none"/>
+    <rect x="475" y="313" width="90" height="20" rx="7" fill="#ffad89"/>
+    <path d="M505 352L509 370" stroke="#ffe0c7"/>
+    <!-- Bound volumes, with a bookmark draped over the fore edge. -->
+    <g transform="rotate(-2 277 360)">
+      <path d="M105 328H460V390H105A31 31 0 0 1 105 328Z" fill="#ffcd61"/>
+      <path d="M147 328H456V390H147Z" fill="#efa53f" stroke="none"/>
+      <path d="M151 337H457Q446 359 457 381H151A22 22 0 0 1 151 337Z" fill="url(#pages)"/>
+      <path d="M151 349H449M141 366H390M337 372H452" stroke="#d3bca3" stroke-width="1.8"/>
+      <path d="M113 330Q94 357 113 388M123 330Q104 357 123 388" stroke="#965830" stroke-width="2"/>
+      <path d="M344 337H379V411L362 397 344 411Z" fill="#fe765d"/>
+      <path d="M344 337H379V347H344Z" fill="#d75343" stroke="none"/>
+    </g>
+    <g transform="rotate(3 304 308)">
+      <path d="M138 277H445A28 28 0 0 1 445 333H138Z" fill="#b1a0fd"/>
+      <path d="M140 285H389A20 20 0 0 1 389 325H140Q150 303 140 285Z" fill="url(#pages)"/>
+      <path d="M149 295H322M213 309H407M149 317H265" stroke="#c3ae99" stroke-width="1.8"/>
+      <path d="M417 279Q439 306 417 331M428 279Q450 306 428 331" stroke="#6953a2" stroke-width="2"/>
+    </g>
+    <g transform="rotate(-4 292 250)">
+      <path d="M131 220H430V277H131A28.5 28.5 0 0 1 131 220Z" fill="#ff8061"/>
+      <path d="M170 228H427Q414 250 427 269H170A20.5 20.5 0 0 1 170 228Z" fill="url(#pages)"/>
+      <path d="M164 240H356M178 257H420" stroke="#d5bea0" stroke-width="1.8"/>
+      <path d="M145 222Q125 249 145 275" stroke="#ffe0bb" stroke-width="6"/>
+    </g>
+    <!-- A sleeping cat curls up over the top book. -->
+    <path d="M210 202Q141 169 101 229T36 252Q25 240 16 251T34 286Q78 314 126 252T207 230" fill="#18172b"/>
+    <path d="M69 257L82 271M53 264L59 278" stroke="#50466c"/>
+    <path d="M155 222C162 179 196 147 249 143S346 162 367 208Q331 230 203 226Z" fill="#19172b"/>
+    <path d="M180 184Q224 137 281 161" stroke="#473f64" stroke-width="5"/>
+    <path d="M284 212Q264 191 283 161L282 113Q283 105 290 110L334 136Q354 130 373 136L411 109Q416 105 418 112L413 165Q426 208 387 217Q344 231 284 212Z" fill="#19172b"/>
+    <path d="M294 128L314 143 293 151ZM404 127L385 144 403 152Z" fill="#f49e98" stroke="none"/>
+    <path d="M302 173Q315 184 328 173M365 173Q377 184 390 171" stroke="#fff3cd" stroke-width="4"/>
+    <path d="M339 184H353L346 191Z" fill="#ff967e" stroke="#ff967e"/>
+    <path d="M346 192Q342 199 336 195M346 192Q351 199 356 194" stroke="#ffe4c7" stroke-width="2"/>
+    <path d="M302 188L257 185M303 195L262 201M391 187L435 180M390 193L435 199" stroke="#efdfc9" stroke-width="2"/>
+    <path d="M307 211Q295 199 280 208Q263 224 280 231H305Q318 226 307 211ZM363 209Q352 195 336 204Q323 217 334 226H362Q372 221 363 209Z" fill="#fff0db"/>
+    <path d="M285 224V229M295 223V229M341 219V224M352 219V224" stroke-width="2.4"/>
+  </g>
+  <use href="#star" transform="translate(61 355) scale(1.1)" fill="#ffcf69"/>
+  <use href="#star" transform="translate(582 352) scale(.5)" fill="#f7e9d7"/>
+</svg>

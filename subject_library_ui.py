@@ -1,10 +1,24 @@
 """Subject folders and an isolated, session-scoped mixed practice paper UI."""
+from base64 import b64encode
+from pathlib import Path
 import json
 import uuid
 from html import escape
 import streamlit as st
 import subject_library as library
 from navigation import navigate_to
+
+
+_BOOKS = b64encode(Path(__file__).with_name("library-books.svg").read_bytes()).decode("ascii")
+LIBRARY_HERO = f"""
+<div class="library-hero">
+  <div>
+    <h1>Subject library</h1>
+    <p>Organize your notes and turn them into practice papers.</p>
+  </div>
+  <img class="library-shelf-art" src="data:image/svg+xml;base64,{_BOOKS}" alt="">
+</div>
+"""
 
 
 def open_course_material(doc):
@@ -36,7 +50,7 @@ def render_library(api_key):
     user = st.session_state.get('user') or {}
     uid, token = user.get('uid'), user.get('idToken')
     st.button('← Back to workspace', key='library_back', on_click=navigate_to, args=('workspace',))
-    st.html('<div class="library-hero"><span>YOUR SUBJECT SPACE</span><h2>Subject library</h2><p>Organize notes and build practice papers.</p></div>')
+    st.html(LIBRARY_HERO)
     if not uid or not token:
         st.info('Sign in to organize your saved documents.')
         return
@@ -53,13 +67,21 @@ def render_library(api_key):
         requested_folder = st.session_state.pop('pending_subject_folder')
         st.session_state[f'folder_browse_{uid}'] = requested_folder if requested_folder in folder_names else ''
     with st.container(key="library_subject_zone"):
-        folder_id = st.selectbox('Browse subject', [''] + list(folder_names), format_func=lambda value: folder_names.get(value, 'Unfiled'), key=f'folder_browse_{uid}')
+        picker, counts = st.columns([1, 1.6], vertical_alignment="center")
+        folder_id = picker.selectbox('Browse subject', [''] + list(folder_names), format_func=lambda value: folder_names.get(value, 'Unfiled'), key=f'folder_browse_{uid}')
         folder_docs = [doc for doc in docs if doc.get('folder_id', '') == folder_id]
-        st.html(f'<div class="subject-context"><span class="subject-context-icon" aria-hidden="true">▤</span><div><small>CURRENT SUBJECT</small><strong>{escape(folder_names.get(folder_id, "Unfiled"))}</strong></div><span class="subject-count">{len(folder_docs)} document{"" if len(folder_docs) == 1 else "s"}</span></div>')
-    files_tab, paper_tab = st.tabs(['📂 Course materials', '✍️ Practice paper'])
+        counts.html(f"""
+            <div class="library-counts">
+              <div><strong>{len(folder_docs)}</strong>In this subject</div>
+              <div><strong>{len(docs)}</strong>All documents</div>
+              <div><strong>{len(folders)}</strong>Folders</div>
+            </div>
+        """)
+    files_tab, paper_tab = st.tabs(['Course materials', 'Practice paper'])
     with files_tab:
-        with st.container(key="library_manage_zone"):
-            st.html('<div class="library-section-label"><span>01</span><div><strong>Your course materials</strong><p>Create folders, organize documents, or open a saved lecture.</p></div></div>')
+        manage, browse = st.columns([1, 2], gap="medium")
+        with manage, st.container(key="library_manage_zone"):
+            st.html('<h2 class="library-title"><span aria-hidden="true">01</span>Organize</h2>')
             with st.expander('＋ Create a subject folder', expanded=not bool(folders)):
                 with st.form('create_subject_folder'):
                     name = st.text_input('Subject name', max_chars=80, placeholder='e.g. Quantum Computing')
@@ -74,7 +96,7 @@ def render_library(api_key):
                             else:
                                 st.rerun()
             with st.expander('Organize documents'):
-                st.caption('Move saved documents into this subject, or choose Unfiled to remove their classification. Contents are preserved.')
+                st.caption('Move documents into the selected subject. Choose Unfiled to take them out of a folder.')
                 doc_lookup = {doc['id']: doc for doc in docs}
                 move_ids = st.multiselect('Documents to move', list(doc_lookup), format_func=lambda value: doc_lookup[value].get('title', value), key=f'move_docs_{uid}_{folder_id}')
                 if st.button('Move to selected folder', disabled=not move_ids):
@@ -84,17 +106,17 @@ def render_library(api_key):
                         st.error('Documents were not moved. Please retry. Their contents have not been removed.')
                     else:
                         st.rerun()
-        with st.container(key="library_browse_zone"):
-            st.html('<div class="zone-heading"><span>▤</span><div><strong>Explore your materials</strong><small>Search your collection or choose a file from the shelf.</small></div></div>')
+        with browse, st.container(key="library_browse_zone"):
+            st.html('<h2 class="library-title"><span aria-hidden="true">02</span>Bookshelf</h2>')
             if not folder_docs:
                 st.info('This folder is empty. Save an analysis first, then use Organize documents to move it here.')
-            search = st.text_input('Find a course material', placeholder='Search document titles…', key=f'library_search_{uid}_{folder_id}')
+            search = st.text_input('Find a course material', placeholder='Search document titles…', key=f'library_search_{uid}_{folder_id}', label_visibility='collapsed', icon=':material/search:')
             visible_docs = [doc for doc in folder_docs if search.casefold() in doc.get('title', '').casefold()]
-            if folder_docs:
+            if folder_docs and search:
                 st.caption(f'{len(visible_docs)} of {len(folder_docs)} materials')
             if folder_docs and not visible_docs:
                 st.info('No matching titles. Try a different search.')
-            shelf_view = st.radio('Material view', ['Flowing shelf', 'Card grid'], horizontal=True, key='material_view')
+            shelf_view = st.radio('Material view', ['Flowing shelf', 'Card grid'], horizontal=True, key='material_view', label_visibility='collapsed')
             if shelf_view == 'Flowing shelf' and visible_docs:
                 from pathlib import Path
                 import streamlit.components.v1 as components
@@ -123,14 +145,16 @@ def render_library(api_key):
                     tone = {'PDF':'rose', 'SLIDES':'blue', 'WORD':'mint', 'NOTES':'purple'}[file_kind]
                     statuses = [label for field, label in [('summary','Summary'), ('translation','Translation'), ('mindmap_eng','Mind map')] if doc.get(field)]
                     badges = ''.join(f'<span>{label}</span>' for label in statuses) or '<span>Saved material</span>'
-                    st.html(f'<div class="material-topline"><span class="material-file {tone}">{file_kind}</span><span class="material-saved">IN YOUR LIBRARY</span></div><h4 class="material-title" title="{escape(title, quote=True)}">{escape(title.replace("_", " "))}</h4><div class="material-badges">{badges}</div>')
+                    st.html(f'<div class="material-topline"><span class="material-file {tone}">{file_kind}</span></div><h4 class="material-title" title="{escape(title, quote=True)}">{escape(title.replace("_", " "))}</h4><div class="material-badges">{badges}</div>')
                     if st.button('Open material →', key=f'folder_open_{doc["id"]}', use_container_width=True):
                         open_course_material(doc)
     with paper_tab, st.container(key="library_paper_zone"):
-        st.html('<div class="library-section-label paper-section-label"><span>02</span><div><strong>Your practice paper</strong><p>Select materials, build a paper, then submit all answers together.</p></div></div>')
-        st.caption('Save a draft to continue later, or save your marked paper for revision.')
         paper_key = f'subject_paper_{uid}'
         paper = st.session_state.get(paper_key)
+        heading = 'Build a paper' if not paper else ('Review your answers' if paper.get('grades') else 'Your practice paper')
+        st.html(f'<h2 class="library-title"><span aria-hidden="true">✦</span>{heading}</h2>')
+        if not paper:
+            st.caption('Choose materials from this subject. You can save a draft or keep a marked copy for revision.')
         with st.expander('Saved papers · Continue or review'):
             if st.button('Load saved papers', key='load_saved_papers'):
                 try:
@@ -156,7 +180,15 @@ def render_library(api_key):
             mcq_count = mc_col.selectbox('Multiple-choice questions', [4, 6, 8])
             short_count = short_col.selectbox('Short-answer questions', [2, 3, 4])
             language = lang_col.selectbox('Paper language', ['English', 'Chinese', 'Malay'])
-            st.html(f'<div class="paper-blueprint"><div><small>MULTIPLE CHOICE</small><strong>{mcq_count} questions</strong><span>2 marks each</span></div><div><small>SHORT ANSWER</small><strong>{short_count} questions</strong><span>10 marks each</span></div><div><small>TOTAL</small><strong>{mcq_count * 2 + short_count * 10} marks</strong><span>{len(source_ids)} source documents</span></div></div>')
+            st.html(f"""
+                <div class="paper-blueprint">
+                  <div><small>Multiple choice</small><strong>{mcq_count} questions</strong><span>2 marks each</span></div>
+                  <div><small>Short answer</small><strong>{short_count} questions</strong><span>10 marks each</span></div>
+                  <div><small>Total</small><strong>{mcq_count * 2 + short_count * 10} marks</strong>
+                    <span>{len(source_ids)} source document{"" if len(source_ids) == 1 else "s"}</span>
+                  </div>
+                </div>
+            """)
             if st.button('Generate mixed paper', type='primary', disabled=not source_ids or not api_key):
                 try:
                     with st.spinner('Building a paper across your course materials…'):

@@ -17,27 +17,28 @@ def mark_reviewed(deck_key, question):
 
 
 def render_home_tools(uid, token, fetch_attempts):
-    with st.container(key='home_subject_shortcuts'):
-        st.html('<div class="home-section-heading"><span class="home-section-icon">▤</span><div><h3>Subjects</h3></div></div>')
+    subjects, review = st.columns(2, gap='medium')
+    with subjects, st.container(key='home_subject_shortcuts'):
+        st.html('<div class="home-section-heading"><h3>Subjects</h3></div>')
         try:
             folders = library.list_folders(uid, token) if uid and token else []
         except Exception:
             folders = None
             st.caption('Subjects could not be loaded. Open your library to retry.')
         if folders:
-            columns = st.columns(min(len(folders), 4))
+            columns = st.columns(min(len(folders), 2))
             for index, folder in enumerate(folders[:4]):
-                with columns[index % 4]:
-                    st.button('📁 ' + folder['name'], key=f'home_subject_{folder["id"]}', on_click=open_subject, args=(folder['id'],), use_container_width=True)
+                with columns[index % 2]:
+                    st.button(folder['name'], icon=':material/folder:', key=f'home_subject_{folder["id"]}', on_click=open_subject, args=(folder['id'],), use_container_width=True)
         elif folders is not None:
             st.caption('Create a folder to organize your notes.')
         st.button('All subjects →', key='home_all_subjects', on_click=navigate_to, args=('library',))
 
-    with st.container(key='home_review_queue'):
-        st.html('<div class="home-section-heading"><span class="home-section-icon">↺</span><div><h3>Review queue</h3></div></div>')
+    with review, st.container(key='home_review_queue'):
+        st.html('<div class="home-section-heading"><h3 id="studio-review">Review queue</h3></div>')
         owner = uid or 'guest'
         cache_key = f'home_review_attempts_{owner}'
-        refresh = st.button('Refresh review list', key='home_refresh_review')
+        refresh = st.button('Refresh', key='home_refresh_review', icon=':material/refresh:')
         if cache_key not in st.session_state or refresh:
             attempts, error = fetch_attempts(uid, token) if uid and token else (st.session_state.get('guest_quiz_attempts', []), None)
             st.session_state[cache_key] = None if error else attempts
@@ -48,10 +49,10 @@ def render_home_tools(uid, token, fetch_attempts):
                  for card in deck.get('cards', []) if card['question'] in deck.get('again', [])]
         left, right = st.columns(2)
         with left:
-            st.metric('Saved incorrect answers', len(mistakes) if attempts is not None else '—')
+            st.metric('Incorrect answers', len(mistakes) if attempts is not None else '—')
         with right:
-            st.metric('Cards marked “Practice again”', len(cards))
-        st.caption('Incorrect answers are from saved attempts. Flashcard reminders last for this session.')
+            st.metric('Marked cards', len(cards))
+        st.caption('Saved quiz mistakes and flashcards marked this session.')
         if attempts is None:
             st.caption('Quiz history could not be loaded. Refresh to try again.')
         if not mistakes and not cards and attempts is not None:

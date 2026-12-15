@@ -101,7 +101,7 @@ patch_streamlit_js_hotkeys()
 
 # Page Configuration
 st.set_page_config(
-    page_title="DocuMind MVP",
+    page_title="DocuMind",
     page_icon="📄",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -1023,7 +1023,7 @@ def render_edit_profile_view():
     st.markdown("""<div class="profile-page-heading">
         <div class="profile-eyebrow">YOUR PERSONAL SPACE</div>
         <h1>My profile</h1>
-        <p>A little about you. Everything in one place.</p>
+        <p>Manage your personal details and photo.</p>
     </div>""", unsafe_allow_html=True)
     # Fetch details from session state
     user_info = st.session_state.get('user', {})
@@ -1054,7 +1054,7 @@ def render_edit_profile_view():
                 portrait = (f'<img src="{escape(avatar, quote=True)}" alt="Your profile photo">'
                             if avatar else f'<div class="profile-monogram">{initials}</div>')
                 st.markdown(f"""<div class="profile-portrait">{portrait}</div>
-                    <div class="profile-card-heading"><h2>My profile</h2><span>Personal details</span></div>
+                    <div class="profile-card-heading"><h2>Personal details</h2></div>
                     """, unsafe_allow_html=True)
                 # Row 1: Display Name & Email Address
                 r1_col1, r1_col2 = st.columns(2)
@@ -1214,8 +1214,8 @@ def render_leaderboard_view():
     from html import escape
 
     st.markdown("""<div class="lb-heading"><span class="lb-eyebrow">DOCUMIND COMMUNITY</span>
-        <h1>Leaderboard <span>· Rise to the top</span></h1>
-        <p>Keep learning. Earn XP. Make your mark.</p></div>""", unsafe_allow_html=True)
+        <h1>Leaderboard</h1>
+        <p>Complete quizzes to earn XP and move up the ranks.</p></div>""", unsafe_allow_html=True)
     user_info = st.session_state.get("user")
     uid = user_info.get("uid") if user_info else None
     id_token = user_info.get("idToken") if user_info else None
@@ -1515,6 +1515,18 @@ def render_quiz_view():
         st.session_state.review_mode = True
         st.session_state.current_q_index = 0
 
+    def finish_quiz(reviewing):
+        # Change views before Streamlit builds any question widgets for this run.
+        if reviewing:
+            st.session_state.quiz_mode_active = False
+            st.session_state.review_mode = False
+            st.session_state.last_completed_quiz = st.session_state.quiz_data
+            st.session_state.quiz_data = None
+            clear_quiz_runtime_state()
+        else:
+            st.session_state.quiz_finished = True
+            st.session_state.quiz_attempt_saved = False
+
     def submit_answer(index, answer_key):
         answer = st.session_state.get(answer_key)
         st.session_state.quiz_missing_answer = index if answer is None else None
@@ -1554,8 +1566,6 @@ def render_quiz_view():
             
         return ans_str
 
-    st.markdown("<br>", unsafe_allow_html=True)
-    
     # Custom CSS for the quiz view
     st.markdown("""
         <style>
@@ -1703,11 +1713,9 @@ def render_quiz_view():
 
     # --- COMPLETION SCREEN ---
     if st.session_state.get('quiz_finished', False):
-        spacer1, main_quiz_col, spacer2 = st.columns([1, 6, 1])
-        with main_quiz_col:
-            st.markdown("<div style='text-align: center;'>", unsafe_allow_html=True)
-            st.title("🏆 Quiz Completed!")
-            st.markdown("</div>", unsafe_allow_html=True)
+        with st.container(key="quiz_completion"):
+            from html import escape
+            st.title("Quiz complete")
             
             score = sum(1 for i, q in enumerate(quiz_data) if st.session_state.get(f'user_ans_{i}') == get_true_correct(q))
             
@@ -1781,16 +1789,12 @@ def render_quiz_view():
                 st.session_state.xp_earned_this_run = xp_earned
                 st.session_state.badge_unlocked_this_run = badge_to_unlock
                 
-            with st.container(border=True):
-                st.markdown(f"<h2 style='text-align: center; color: #4338ca;'>Your Final Score: {score} / {total_q}</h2>", unsafe_allow_html=True)
+            with st.container(key="quiz_score_card"):
+                xp = st.session_state.get('xp_earned_this_run', 0)
+                xp_badge = f'<span>+{xp} XP</span>' if uid and st.session_state.get('quiz_attempt_saved') else ''
+                st.html(f'<div class="quiz-final-score"><h2>Score</h2><strong>{score} / {total_q}</strong>{xp_badge}</div>')
                 st.progress(score / total_q)
-                
-                # Show XP and Level up notification
-                if uid and st.session_state.get('quiz_attempt_saved', False):
-                    xp_earned = st.session_state.get('xp_earned_this_run', 0)
-                    st.markdown(f"<div style='text-align: center; font-weight: 700; color: #8b5cf6; margin-bottom: 15px;'>✨ + {xp_earned} XP Earned! Check your level up in the dashboard.</div>", unsafe_allow_html=True)
-                
-                st.markdown("<br>", unsafe_allow_html=True)
+
                 if score == total_q:
                     st.balloons()
                     st.success("Perfect score! Excellent understanding of the document.", icon="🌟")
@@ -1799,34 +1803,19 @@ def render_quiz_view():
                 else:
                     st.warning("You might want to review the document again.", icon="📖")
                 
-                # Question Performance Breakdown List
-                st.markdown("<hr style='border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;'>", unsafe_allow_html=True)
-                st.markdown("<h4 style='color: #0f172a; margin-bottom: 15px;'>📊 Question Performance Summary</h4>", unsafe_allow_html=True)
+                st.html('<h3 class="quiz-breakdown-title">Your answers</h3>')
                 for i, q_item in enumerate(quiz_data):
                     user_ans = st.session_state.get(f'user_ans_{i}')
-                    correct_ans = get_true_correct(q_item)
-                    is_correct = (user_ans == correct_ans)
-                    
-                    status_emoji = "✅ Correct" if is_correct else "❌ Incorrect"
-                    status_color = "#10b981" if is_correct else "#ef4444"
-                    bg_color = "rgba(16, 185, 129, 0.04)" if is_correct else "rgba(239, 68, 68, 0.04)"
-                    
-                    q_title = q_item.get('question', '')
-                    if len(q_title) > 75:
-                        q_title = q_title[:72] + "..."
-                        
-                    st.markdown(f"""
-                        <div style='background-color: {bg_color}; padding: 12px 16px; border-radius: 10px; border-left: 4px solid {status_color}; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;'>
-                            <div style='font-size: 0.88rem; color: #334155; font-weight: 500;'>Q{i+1}: {q_title}</div>
-                            <div style='font-size: 0.85rem; font-weight: bold; color: {status_color};'>{status_emoji}</div>
-                        </div>
-                    """, unsafe_allow_html=True)
-                
-                st.markdown("<br>", unsafe_allow_html=True)
-                
+                    correct = user_ans == get_true_correct(q_item)
+                    state = "correct" if correct else "incorrect"
+                    label = "Correct" if correct else ("Unanswered" if user_ans is None else "Incorrect")
+                    q_title = escape(str(q_item.get("question", "")))
+                    st.html(f'<div class="quiz-breakdown-row {state}"><span>{i + 1}.</span>'
+                            f'<span>{q_title}</span><strong>{label}</strong></div>')
+
                 col_a, col_b = st.columns(2)
                 with col_a:
-                    if st.button("⬅️ Return to Document", use_container_width=True, key="ret_doc_final_btn"):
+                    if st.button("Return to document", use_container_width=True, key="ret_doc_final_btn"):
                         st.session_state.quiz_mode_active = False
                         st.session_state.quiz_finished = False
                         st.session_state.last_completed_quiz = st.session_state.quiz_data
@@ -1834,13 +1823,11 @@ def render_quiz_view():
                         clear_quiz_runtime_state()
                         st.rerun()
                 with col_b:
-                    st.button("Review Answers 🔍", type="primary", use_container_width=True, key="review_final_btn", on_click=begin_review)
+                    st.button("Review answers", type="primary", use_container_width=True, key="review_final_btn", on_click=begin_review)
         return
 
     # --- ACTIVE QUIZ QUESTION SCREEN ---
-    spacer1, main_quiz_col, spacer2 = st.columns([1, 6, 1])
-
-    with main_quiz_col, st.container(key="quiz_answer_workspace"):
+    with st.container(key="quiz_answer_workspace"):
         title_str = "Review your answers" if review_mode else ("Try it again" if is_retry else "One question at a time")
         st.html(f'<div class="quiz-answer-heading"><span>DOCUMIND PRACTICE</span><h1>{title_str}</h1><p>Take your time. Every answer is a chance to learn.</p></div>')
 
@@ -1854,8 +1841,8 @@ def render_quiz_view():
             show_trans = st.toggle("Translate", key="quiz_translate_toggle")
 
         answered_count = sum(bool(st.session_state.get(f'q_submitted_{i}', False) or review_mode) for i in range(total_q))
-        st.html(f'<div class="quiz-journey"><span>✦ YOUR LEARNING JOURNEY</span><strong>{answered_count} / {total_q} answered</strong></div>')
-        st.progress((idx + 1) / total_q)
+        st.html(f'<div class="quiz-journey"><span>Progress</span><strong>{answered_count} / {total_q} answered</strong></div>')
+        st.progress(answered_count / total_q)
         
         # Horizontal Question Tracker Grid
         with st.expander("Question navigator", expanded=False), st.container(key="quiz_nav_container"):
@@ -1887,7 +1874,7 @@ def render_quiz_view():
             question_text = q.get('question_trans', q.get('question', '')) if show_trans else q.get('question', '')
             
             # Show topic tag inside card
-            q_topic = q.get('topic_tag', 'General')
+            q_topic = q.get('topic_tag') or q.get('topic') or 'General'
             from html import escape
             st.html(f'<div class="question-identity"><div class="question-number"><small>QUESTION</small><strong>{idx + 1:02d}</strong></div><span class="question-topic">✦ {escape(str(q_topic))}</span><span class="question-flourish" aria-hidden="true">✧</span></div>')
             st.markdown(f"<h3 style='margin-top: 8px; line-height: 1.4;'>{question_text}</h3>", unsafe_allow_html=True)
@@ -1921,12 +1908,14 @@ def render_quiz_view():
                 def format_option(x):
                     return display_dict.get(x, x)
             
+            selected = st.session_state.get(f'user_ans_{idx}') if is_submitted else None
             st.radio(
-                "Options", 
-                options_en, 
+                "Options",
+                options_en,
+                width="stretch",
                 format_func=format_option,
                 key=radio_key,
-                index=None,
+                index=options_en.index(selected) if selected in options_en else None,
                 label_visibility="collapsed",
                 disabled=is_submitted
             )
@@ -2063,18 +2052,9 @@ Official Explanation: {q.get('explanation', '')}"""
                     st.button("Next ➡️", type="primary", use_container_width=True, key="next_quiz_action_btn", on_click=select_question, args=(idx + 1,))
                 else:
                     finish_label = "Finish Review" if review_mode else "Finish Quiz 🏆"
-                    if st.button(finish_label, type="primary", use_container_width=True, key="finish_quiz_action_btn"):
-                        if review_mode:
-                            st.session_state.quiz_mode_active = False
-                            st.session_state.review_mode = False
-                            st.session_state.last_completed_quiz = st.session_state.quiz_data
-                            st.session_state.quiz_data = None
-                            clear_quiz_runtime_state()
-                            st.rerun()
-                        else:
-                            st.session_state.quiz_finished = True
-                            st.session_state.quiz_attempt_saved = False # reset save flag
-                            st.rerun()
+                    st.button(finish_label, type="primary", use_container_width=True,
+                              key="finish_quiz_action_btn", on_click=finish_quiz, args=(review_mode,))
+
 
 def copy_to_clipboard(text, label="Copy"):
     """Creates a small HTML button to copy text to the clipboard"""
@@ -2231,7 +2211,7 @@ def format_summary_for_sharing(summary_text, doc_fname, translation_text=None, r
 
 def render_export_and_share_popover(docx_data, md_data, results, summary_result, translation_result="", result_lang="", key_suffix=""):
     """Renders download buttons and instant WhatsApp/Email share links inside a popover."""
-    with st.container(key=f"export_document_popover{key_suffix}"), st.popover("📤 Export Document", use_container_width=True):
+    with st.container(key=f"export_document_popover{key_suffix}"), st.popover("Export", icon=":material/download:", use_container_width=True):
         st.markdown("<div style='font-size: 0.86rem; font-weight: 700; color: #1e293b; margin-bottom: 8px;'>💾 Download Files</div>", unsafe_allow_html=True)
         doc_fname = results.get('filename', 'DocuMind')
         st.download_button(
@@ -2567,7 +2547,7 @@ def main():
     # Hiding only stale leaf elements leaves their parent cards visible.
     st.html(f'<style>[class*="st-key-page_view_"]:not(.st-key-page_view_{route}) {{ display: none !important; }}</style>')
     old_rail = "collapsed" if st.session_state.get("nav_expanded", False) else "expanded"
-    st.html(f'<style>[data-testid="stAppViewContainer"] .st-key-navigation_rail_{old_rail} {{ display: none !important; }}</style>')
+    st.html(f'<style>[data-testid="stAppViewContainer"] .st-key-studio_rail_{old_rail} {{ display: none !important; }}</style>')
     # Each route owns a stable delta position. Reusing one placeholder lets
     # Streamlit reconcile the incoming page against the old page's children.
     # Emit empty blocks for every inactive route to remove whole old subtrees.
@@ -2627,7 +2607,7 @@ def _render_main():
         # Load Gemini API Key from Streamlit Secrets or environment variables
         api_key = st.secrets.get("GEMINI_API_KEY", os.environ.get("GEMINI_API_KEY", ""))
         
-    st.markdown("""
+    st.html("""
         <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@700;800;900&display=swap');
         
@@ -2643,139 +2623,6 @@ def _render_main():
         /* Secondary text color styling */
         .hero-subtitle, .profile-role-span, .stCaption, [data-testid="stCaptionContainer"] p, div[data-testid="stCaptionContainer"] {
             color: #6B7280 !important;
-        }
-        
-        /* Style the top navigation horizontal container as a SaaS fixed navbar spanning full width (贯彻头尾) */
-        :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) {
-            position: fixed !important;
-            top: 0 !important;
-            left: 0 !important;
-            right: 0 !important;
-            background-color: rgba(15, 23, 42, 0.95) !important;
-            backdrop-filter: blur(20px) !important;
-            -webkit-backdrop-filter: blur(20px) !important;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
-            border-top: none !important;
-            border-left: none !important;
-            border-right: none !important;
-            border-radius: 0px !important;
-            padding: 12px 3rem !important;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15) !important;
-            margin: 0 !important;
-            z-index: 999991 !important;
-            align-items: center !important;
-            box-sizing: border-box !important;
-            height: 70px !important;
-        }
-        
-        /* Navbar popover buttons: flat, borderless, and light text */
-        :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) div[data-testid="stPopover"] button {
-            background-color: transparent !important;
-            border: none !important;
-            box-shadow: none !important;
-            color: #E2E8F0 !important;
-            font-size: 1.05rem !important;
-            font-weight: 600 !important;
-            padding: 6px 16px !important;
-            border-radius: 8px !important;
-            transition: all 0.2s ease !important;
-            white-space: nowrap !important;
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            gap: 4px !important;
-        }
-        :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) div[data-testid="stPopover"] button:hover {
-            background-color: rgba(255, 255, 255, 0.08) !important;
-            color: #FFFFFF !important;
-        }
-        :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) div[data-testid="stPopover"] button *,
-        :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) div[data-testid="stPopover"] button span,
-        :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) div[data-testid="stPopover"] button p {
-            color: #E2E8F0 !important;
-            font-size: 1.05rem !important;
-            font-weight: 600 !important;
-            white-space: nowrap !important;
-            display: inline !important;
-        }
-        :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) div[data-testid="stPopover"] button:hover *,
-        :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) div[data-testid="stPopover"] button:hover span,
-        :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) div[data-testid="stPopover"] button:hover p {
-            color: #FFFFFF !important;
-        }
-        :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) div[data-testid="stPopover"] button svg {
-            color: #E2E8F0 !important;
-            fill: currentColor !important;
-        }
-        :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) div[data-testid="stPopover"] button:hover svg {
-            color: #FFFFFF !important;
-        }
-        
-        /* Make sure the markdown paragraph container inside navigation bar has zero margin/padding to prevent off-centering */
-        :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) p {
-            margin: 0 !important;
-            padding: 0 !important;
-            line-height: 1 !important;
-            display: flex !important;
-            align-items: center !important;
-        }
-
-        /* Force zero margin and padding on all structural wrapper divs in the logo column to guarantee centering */
-        :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) div[data-testid="column"]:first-child div {
-            margin: 0 !important;
-            padding: 0 !important;
-        }
-
-        /* Align navbar components vertically centered */
-        :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) div[data-testid="column"] {
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            height: 100% !important;
-            margin: 0 !important;
-            padding: 0 !important;
-        }
-        
-        :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) div[data-testid="column"]:first-child {
-            justify-content: flex-start !important;
-        }
-        
-        :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) div[data-testid="stHorizontalBlock"] {
-            align-items: center !important;
-            margin: 0 !important;
-            height: 100% !important;
-            width: 100% !important;
-        }
-        
-        :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) div[data-testid="stVerticalBlock"] {
-            gap: 0px !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            width: 100% !important;
-            display: flex !important;
-            align-items: center !important;
-            height: 100% !important;
-            justify-content: center !important;
-        }
-
-        /* Centering intermediate Streamlit wrappers */
-        :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) div[data-testid="element-container"],
-        :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) div[class*="element-container"],
-        :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) div[data-testid="stMarkdown"],
-        :is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded) div[data-testid="stMarkdownContainer"] {
-            margin: 0 !important;
-            padding: 0 !important;
-            display: flex !important;
-            align-items: center !important;
-            height: 100% !important;
-        }
-        
-        /* Premium Background Gradient (Notion AI / ChatGPT Glow style) */
-        [data-testid="stAppViewContainer"] {
-            background-color: #F8FAFC !important;
-            background-image: 
-                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.04) 0px, transparent 50%),
-                radial-gradient(at 100% 0%, rgba(139, 92, 246, 0.04) 0px, transparent 50%) !important;
         }
         
         #MainMenu {visibility: hidden;}
@@ -2922,19 +2769,11 @@ def _render_main():
             display: none !important;
         }
 
-        /* Style the main container. Make it wide when the top navbar is present, pushing content down to avoid overlap */
+        /* Default page spacing */
         .block-container {
             padding-top: 0.5rem !important;
             padding-bottom: 2rem !important;
             transition: all 0.3s ease !important;
-        }
-        
-        .block-container:has(:is(.st-key-navigation_rail_collapsed, .st-key-navigation_rail_expanded)) {
-            max-width: 100% !important;
-            padding-left: 3rem !important;
-            padding-right: 3rem !important;
-            padding-top: 90px !important;
-            padding-bottom: 2rem !important;
         }
         
         /* Clean design for primary and secondary action buttons */
@@ -2980,79 +2819,6 @@ def _render_main():
         }
 
         /* Specific button style references have been moved to the bottom of the stylesheet to ensure they cascade and override general button rules */
-
-        /* Upload & Analyze Panel Custom Styling */
-        /* Setup Expander Styling (when results exist) */
-        div[class*="st-key-setup_expander"] {
-            background: linear-gradient(135deg, #EEF2FF 0%, #E0E7FF 100%) !important;
-            border: 1px solid rgba(99, 102, 241, 0.2) !important;
-            border-radius: 16px !important;
-            box-shadow: 0 10px 30px -10px rgba(99, 102, 241, 0.08) !important;
-            transition: all 0.3s ease !important;
-            overflow: hidden !important;
-        }
-        div[class*="st-key-setup_expander"]:hover {
-            border-color: rgba(99, 102, 241, 0.3) !important;
-            box-shadow: 0 15px 35px -8px rgba(99, 102, 241, 0.14) !important;
-        }
-        div[class*="st-key-setup_expander"] details[open] summary {
-            border-bottom: 1px solid rgba(226, 232, 240, 0.6) !important;
-        }
-        div[class*="st-key-setup_expander"] details summary {
-            border-bottom: none !important;
-            background-color: transparent !important;
-            padding: 14px 20px !important;
-            font-size: 1.05rem !important;
-            font-weight: 700 !important;
-            color: #1e293b !important;
-        }
-        div[class*="st-key-setup_expander"] details summary:hover {
-            background-color: rgba(99, 102, 241, 0.02) !important;
-        }
-        
-        /* Setup Container Styling (when no results exist) */
-        div[class*="st-key-setup_container"] {
-            background: linear-gradient(135deg, #EEF2FF 0%, #E0E7FF 100%) !important;
-            border: 1px solid rgba(99, 102, 241, 0.2) !important;
-            border-radius: 16px !important;
-            box-shadow: 0 10px 30px -10px rgba(99, 102, 241, 0.08) !important;
-            transition: all 0.3s ease !important;
-            padding: 24px !important;
-        }
-        div[class*="st-key-setup_container"]:hover {
-            border-color: rgba(99, 102, 241, 0.3) !important;
-            box-shadow: 0 15px 35px -8px rgba(99, 102, 241, 0.14) !important;
-        }
-        
-        /* Setup Labels Styling */
-        div[class*="st-key-setup_container"] label[data-testid="stWidgetLabel"] p,
-        div[class*="st-key-setup_expander"] label[data-testid="stWidgetLabel"] p {
-            font-size: 0.98rem !important;
-            font-weight: 700 !important;
-            color: #1e293b !important;
-            margin-bottom: 8px !important;
-        }
-
-        /* Premium File Uploader Dropzone Styling */
-        div[data-testid="stFileUploader"] {
-            padding: 0 !important;
-        }
-        div[class*="st-key-setup_container"] div[data-testid="stFileUploader"] section[data-testid="stFileUploaderDropzone"],
-        div[class*="st-key-setup_expander"] div[data-testid="stFileUploader"] section[data-testid="stFileUploaderDropzone"] {
-            background-color: rgba(255, 255, 255, 0.7) !important;
-            border: 1.5px dashed rgba(99, 102, 241, 0.25) !important;
-            border-radius: 12px !important;
-            padding: 16px 20px !important;
-            transition: all 0.2s ease !important;
-        }
-        div[class*="st-key-setup_container"] div[data-testid="stFileUploader"] section[data-testid="stFileUploaderDropzone"]:hover,
-        div[class*="st-key-setup_expander"] div[data-testid="stFileUploader"] section[data-testid="stFileUploaderDropzone"]:hover {
-            border-color: #6366f1 !important;
-            background-color: rgba(255, 255, 255, 0.9) !important;
-        }
-        div[data-testid="stFileUploader"] section[data-testid="stFileUploaderDropzone"] svg {
-            fill: #6366f1 !important;
-        }
 
         /* Sidebar buttons general styling */
         [data-testid="stSidebar"] button {
@@ -3274,129 +3040,6 @@ def _render_main():
             color: #6366F1 !important;
             transform: translateY(-1px) !important;
             box-shadow: 0 4px 12px rgba(99, 102, 241, 0.05) !important;
-        }
-        
-        /* Apple segmented control styling for tab list */
-        div[data-baseweb="tab-list"] {
-            background-color: #F8FAFC !important;
-            border: 1px solid #E5E7EB !important;
-            padding: 4px !important;
-            border-radius: 10px !important;
-            display: flex !important;
-            gap: 2px !important;
-            width: 100% !important;
-        }
-        div[data-baseweb="tab-list"] button {
-            background-color: transparent !important;
-            border: none !important;
-            border-radius: 8px !important;
-            padding: 6px 16px !important;
-            font-size: 0.88rem !important;
-            font-weight: 500 !important;
-            color: #4b5563 !important;
-            transition: all 0.2s ease !important;
-            height: 34px !important;
-            flex: 1 !important;
-            justify-content: center !important;
-        }
-        div[data-baseweb="tab-list"] button[aria-selected="true"] {
-            font-weight: 700 !important;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
-        }
-        div[data-baseweb="tab-highlight-line"] {
-            display: none !important;
-        }
-
-        /* 1. Summary Tab - Solid Royal Blue when selected, soft blue when hovered */
-        div[data-baseweb="tab-list"] button:nth-child(1)[aria-selected="true"] {
-            background-color: #2563eb !important;
-            background: #2563eb !important;
-            color: #FFFFFF !important;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2) !important;
-        }
-        div[data-baseweb="tab-list"] button:nth-child(1)[aria-selected="true"] * {
-            color: #FFFFFF !important;
-            font-weight: 700 !important;
-        }
-        div[data-baseweb="tab-list"] button:nth-child(1)[aria-selected="true"]:hover {
-            background-color: #1d4ed8 !important;
-            background: #1d4ed8 !important;
-        }
-        div[data-baseweb="tab-list"] button:nth-child(1):not([aria-selected="true"]):hover {
-            background-color: rgba(37, 99, 235, 0.06) !important;
-            color: #2563eb !important;
-        }
-        div[data-baseweb="tab-list"] button:nth-child(1):not([aria-selected="true"]):hover * {
-            color: #2563eb !important;
-        }
-
-        /* 2. Chinese Translation Tab - Solid Violet when selected, soft violet when hovered */
-        div[data-baseweb="tab-list"] button:nth-child(2)[aria-selected="true"] {
-            background-color: #8b5cf6 !important;
-            background: #8b5cf6 !important;
-            color: #FFFFFF !important;
-            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.2) !important;
-        }
-        div[data-baseweb="tab-list"] button:nth-child(2)[aria-selected="true"] * {
-            color: #FFFFFF !important;
-            font-weight: 700 !important;
-        }
-        div[data-baseweb="tab-list"] button:nth-child(2)[aria-selected="true"]:hover {
-            background-color: #7c3aed !important;
-            background: #7c3aed !important;
-        }
-        div[data-baseweb="tab-list"] button:nth-child(2):not([aria-selected="true"]):hover {
-            background-color: rgba(139, 92, 246, 0.06) !important;
-            color: #8b5cf6 !important;
-        }
-        div[data-baseweb="tab-list"] button:nth-child(2):not([aria-selected="true"]):hover * {
-            color: #8b5cf6 !important;
-        }
-
-        /* 3. Mind Map Tab - Solid Emerald Green when selected, soft green when hovered */
-        div[data-baseweb="tab-list"] button:nth-child(3)[aria-selected="true"] {
-            background-color: #10b981 !important;
-            background: #10b981 !important;
-            color: #FFFFFF !important;
-            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2) !important;
-        }
-        div[data-baseweb="tab-list"] button:nth-child(3)[aria-selected="true"] * {
-            color: #FFFFFF !important;
-            font-weight: 700 !important;
-        }
-        div[data-baseweb="tab-list"] button:nth-child(3)[aria-selected="true"]:hover {
-            background-color: #059669 !important;
-            background: #059669 !important;
-        }
-        div[data-baseweb="tab-list"] button:nth-child(3):not([aria-selected="true"]):hover {
-            background-color: rgba(16, 185, 129, 0.06) !important;
-            color: #10b981 !important;
-        }
-        div[data-baseweb="tab-list"] button:nth-child(3):not([aria-selected="true"]):hover * {
-            color: #10b981 !important;
-        }
-
-        /* 4. Quiz Tab - Solid Vibrant Rose when selected, soft rose when hovered */
-        div[data-baseweb="tab-list"] button:nth-child(4)[aria-selected="true"] {
-            background-color: #f43f5e !important;
-            background: #f43f5e !important;
-            color: #FFFFFF !important;
-            box-shadow: 0 4px 12px rgba(244, 63, 94, 0.2) !important;
-        }
-        div[data-baseweb="tab-list"] button:nth-child(4)[aria-selected="true"] * {
-            color: #FFFFFF !important;
-            font-weight: 700 !important;
-        }
-        div[data-baseweb="tab-list"] button:nth-child(4)[aria-selected="true"]:hover {
-            background-color: #e11d48 !important;
-            background: #e11d48 !important;
-        }
-        div[data-baseweb="tab-list"] button:nth-child(4):not([aria-selected="true"]):hover {
-            background-color: rgba(244, 63, 94, 0.06) !important;
-            color: #f43f5e !important;
-        }
-        div[data-baseweb="tab-list"] button:nth-child(4):not([aria-selected="true"]):hover * {
-            color: #f43f5e !important;
         }
         
         /* Clean white layout with soft shadow, no border, rounded corners for feature cards */
@@ -3918,142 +3561,27 @@ def _render_main():
             color: #0F172A !important;
         }
         </style>
-    """, unsafe_allow_html=True)
-    
-    st.markdown(load_theme(), unsafe_allow_html=True)
+    """)
 
-    # API key and settings are handled in the logged-in main flow
+    st.html(load_theme())
 
     if st.session_state.user is None:
         # Paint the login background on the full viewport, outside the auth iframe.
-        st.markdown("""
+        st.html("""
             <style>
-            [data-testid="stAppViewContainer"] {
-                background: radial-gradient(ellipse at 32% 8%, #c2dcd9 0, transparent 55%),
-                    radial-gradient(ellipse at 85% 90%, #c6cfdf 0, transparent 60%), #f5f6fa !important;
+            [data-testid="stAppViewContainer"]:has(.st-key-page_view_login) {
+                background: radial-gradient(ellipse at 24% 10%, #d4c9ff, transparent 60%),
+                    radial-gradient(ellipse at 85% 90%, #ffd6b7, transparent 55%), #faf8f2 !important;
                 background-attachment: fixed !important;
                 min-height: 100vh;
             }
             </style>
-        """, unsafe_allow_html=True)
-        logo_html = ""
-        logo_path = "logo.png"
-        if os.path.exists(logo_path):
-            with open(logo_path, "rb") as image_file:
-                encoded_string = base64.b64encode(image_file.read()).decode()
-            logo_html = f'<img src="data:image/png;base64,{encoded_string}" style="height: 100px; border-radius: 16px; box-shadow: 0 8px 15px rgba(0,0,0,0.1);">'
-            
-        # Get current date and time
-        now = datetime.now()
-        current_datetime = now.strftime("%b %d, %Y • %I:%M %p")
-        
-        # Show Authentication Component
-        banner_html = f"""
-            <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-            <style>
-                .date-badge-absolute {{
-                    position: absolute;
-                    top: 20px;
-                    right: 24px;
-                    display: inline-flex;
-                    align-items: center;
-                    gap: 6px;
-                    background: rgba(255, 255, 255, 0.6);
-                    padding: 6px 14px;
-                    border-radius: 20px;
-                    border: 1px solid rgba(255, 255, 255, 0.8);
-                    color: #4338ca;
-                    font-size: 0.85rem;
-                    font-weight: 600;
-                    backdrop-filter: blur(4px);
-                    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-                    z-index: 10;
-                }}
-                .documind-banner {{
-                    position: relative;
-                    text-align: center;
-                    margin-bottom: 30px;
-                    padding: 40px 20px 60px 20px;
-                    border-radius: 24px;
-                    overflow: hidden;
-                    border: 1px solid rgba(255, 255, 255, 0.4);
-                    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-                    font-family: 'Inter', sans-serif;
-                    background: linear-gradient(135deg, #e0e7ff 0%, #e9d5ff 50%, #fae8ff 100%);
-                }}
-                .documind-banner::before {{
-                    content: '';
-                    position: absolute;
-                    bottom: 0; left: 0; right: 0; height: 160px;
-                    background: url('data:image/svg+xml;utf8,<svg viewBox="0 0 1440 320" xmlns="http://www.w3.org/2000/svg"><path fill="rgba(255, 255, 255, 0.6)" fill-opacity="1" d="M0,128L48,144C96,160,192,192,288,197.3C384,203,480,181,576,149.3C672,117,768,75,864,80C960,85,1056,139,1152,160C1248,181,1344,171,1392,165.3L1440,160L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>') bottom center / cover no-repeat;
-                    z-index: 0;
-                }}
-                .documind-banner::after {{
-                    content: '';
-                    position: absolute;
-                    bottom: 0; left: 0; right: 0; height: 120px;
-                    background: url('data:image/svg+xml;utf8,<svg viewBox="0 0 1440 320" xmlns="http://www.w3.org/2000/svg"><path fill="%23ffffff" fill-opacity="1" d="M0,224L48,213.3C96,203,192,181,288,181.3C384,181,480,203,576,218.7C672,235,768,245,864,213.3C960,181,1056,107,1152,101.3C1248,96,1344,160,1392,192L1440,224L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>') bottom center / cover no-repeat;
-                    z-index: 0;
-                }}
-                .banner-content {{
-                    position: relative;
-                    z-index: 1;
-                }}
-                .feature-tags {{
-                    display: flex;
-                    justify-content: center;
-                    gap: 12px;
-                    margin-top: 20px;
-                    flex-wrap: wrap;
-                }}
-                .feature-tag {{
-                    background: rgba(255, 255, 255, 0.5);
-                    border: 1px solid rgba(255, 255, 255, 0.8);
-                    padding: 6px 14px;
-                    border-radius: 20px;
-                    font-size: 0.85rem;
-                    color: #4f46e5;
-                    font-weight: 600;
-                    backdrop-filter: blur(4px);
-                    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02);
-                    display: flex;
-                    align-items: center;
-                    gap: 6px;
-                }}
-            </style>
-            
-            <div class="documind-banner">
-                <div class="date-badge-absolute">
-                    <span>🕒</span> {current_datetime}
-                </div>
-                <div class="banner-content">
-                    <div style="display: flex; align-items: center; justify-content: center; gap: 24px; margin-bottom: 15px;">
-                        {logo_html}
-                        <h1 style="
-                            font-family: 'Poppins', sans-serif;
-                            font-size: 5.5rem; 
-                            font-weight: 900; 
-                            margin: 0;
-                            background: -webkit-linear-gradient(45deg, #f97316, #e11d48, #9f1239);
-                            -webkit-background-clip: text;
-                            -webkit-text-fill-color: transparent;
-                            line-height: 1;
-                            letter-spacing: -2px;
-                            filter: drop-shadow(0px 4px 6px rgba(225, 29, 72, 0.4)) drop-shadow(0px 10px 15px rgba(249, 115, 22, 0.2));
-                            transform: translateZ(0);
-                        ">DocuMind</h1>
-                    </div>
-                    <p style="color: #4338ca; font-size: 1.25rem; margin: 0; margin-bottom: 10px; font-weight: 600; letter-spacing: 0.5px; text-align: center;">Smart Document Summarization</p>
-                    <div class="feature-tags"><div class="feature-tag"><span>👁️</span> OCR Extraction</div><div class="feature-tag"><span>🧠</span> AI Summarization</div><div class="feature-tag"><span>⚡</span> Fast & Accurate</div></div>
-                </div>
-            </div>
-        """
-        
+        """)
         # Load the Firebase Auth Component
         try:
             firebase_auth = components.declare_component("firebase_auth", path="auth_component_dir")
             # Pass logout status to component
-            user_data = firebase_auth(logout=st.session_state.logout_request, banner_html=banner_html, key="auth_session")
+            user_data = firebase_auth(logout=st.session_state.logout_request, key="auth_session")
             
             if user_data is not None:
                 if user_data == "LOGOUT_DONE":
@@ -4117,28 +3645,23 @@ def _render_main():
     # ------------------ Main Interface ------------------
     # 开始在后台静默加载模型（带延迟以保障过渡动画和页面极速渲染完毕）
     initialize_models()
+    from html import escape
+
     # Compact navigation with a keyboard-accessible brand toggle.
     nav_expanded = st.session_state.get("nav_expanded", False)
-    with st.container(key="navigation_rail_expanded" if nav_expanded else "navigation_rail_collapsed"):
-        nav_col1, nav_col2 = st.columns([5.5, 4.5])
-        with nav_col1:
-            state_class = "nav-expanded" if nav_expanded else "nav-collapsed"
-            st.markdown(f'<div class="documind-nav-brand {state_class}" aria-hidden="true"></div>', unsafe_allow_html=True)
+    with st.container(key="studio_rail_expanded" if nav_expanded else "studio_rail_collapsed"):
+        uid = user_info.get("uid") if user_info else None
+        id_token = user_info.get("idToken") if user_info else None
+        saved_docs, err = fetch_saved_summaries(uid, id_token) if uid else ([], None)
+
+        with st.container(key="studio_main"):
             with st.container(key="nav_brand_toggle"):
                 st.button("DocuMind", key="toggle_navigation", help="Collapse navigation" if nav_expanded else "Expand navigation", use_container_width=True, on_click=toggle_navigation)
 
             with st.container(key="rail_shortcuts"):
-                st.button("Subjects" if nav_expanded else "▤", key="rail_subjects", help="Subjects · Open folders and practice papers", use_container_width=True, on_click=navigate_to, args=("library",))
-                st.button("Leaderboard" if nav_expanded else "🏆", key="rail_ranking", help="Leaderboard · View learning rankings", use_container_width=True, on_click=navigate_to, args=("leaderboard",))
+                st.button("Subjects", key="rail_subjects", help="Subjects · Open folders and practice papers", use_container_width=True, on_click=navigate_to, args=("library",))
+                st.button("Leaderboard", key="rail_ranking", help="Leaderboard · View learning rankings", use_container_width=True, on_click=navigate_to, args=("leaderboard",))
 
-        with nav_col2:
-            p_col1, p_col2, p_col3 = st.columns([1, 1, 1])
-        
-            # Access user variables from outer scope
-            uid = user_info.get("uid") if user_info else None
-            id_token = user_info.get("idToken") if user_info else None
-        
-            with p_col1:
                 with st.container(key="nav_documents_anchor"), st.popover("Documents", help="Documents · Saved files and subject folders", use_container_width=True):
                     st.markdown("<div class='drawer-heading'>Your documents</div>", unsafe_allow_html=True)
                     st.button("Subject folders & practice papers", key="open_subject_library", use_container_width=True, on_click=navigate_to, args=("library",))
@@ -4146,7 +3669,6 @@ def _render_main():
                     if not uid:
                         st.caption("Log in to view saved summaries.")
                     else:
-                        saved_docs, err = fetch_saved_summaries(uid, id_token)
                         if err:
                             st.caption(f"⚠️ Failed to load history: {err[:60]}...")
                         elif not saved_docs:
@@ -4157,10 +3679,10 @@ def _render_main():
                                 doc_title = doc.get("title", "Untitled")
                                 doc_id = doc.get("id")
                                 display_title = doc_title if len(doc_title) <= 22 else doc_title[:20] + "..."
-                            
+
                                 is_active = (active_doc_id == doc_id)
                                 prefix = "● " if is_active else ""
-                            
+
                                 h_col1, h_col2 = st.columns([7, 1], gap="small")
                                 with h_col1:
                                     if st.button(f"{prefix}{display_title}", key=f"load_doc_{doc_id}", use_container_width=True, help=doc_title):
@@ -4186,7 +3708,7 @@ def _render_main():
                                                 st.session_state[chat_history_key] = []
                                         else:
                                             st.session_state[chat_history_key] = []
-                                    
+
                                         st.session_state.is_processing = False
                                         st.toast(f"Loaded summary: {doc_title}!", icon="📥")
                                         st.rerun()
@@ -4202,79 +3724,65 @@ def _render_main():
                                             st.rerun()
                                         else:
                                             st.error(msg)
-                                        
-            with p_col2:
-                with st.container(key="rail_help"), st.popover("Quick guide" if nav_expanded else "?", help="Quick guide · How to use DocuMind", use_container_width=True):
-                    st.markdown("### Quick guide")
-                    st.markdown("**1 · Upload**\n\nAdd a document on the home page and start analysis.\n\n**2 · Explore**\n\nRead the summary, translation and mind map.\n\n**3 · Practice**\n\nGenerate a quiz or open Subjects to create practice papers.")
-                    st.caption("Documents contains saved files. Profile contains account settings. Click the logo to expand or collapse this navigation.")
-                with st.container(key="nav_settings_anchor"), st.popover("Settings", help="Settings", use_container_width=True):
-                    st.markdown("<div class='drawer-heading'>Workspace settings</div>", unsafe_allow_html=True)
-                    st.markdown("""
-                        <div class="drawer-settings-card" style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 16px;">
-                            <div style="display: flex; align-items: center; gap: 8px;">
-                                <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background-color: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.4);"></span>
-                                <span style="font-size: 0.8rem; font-weight: 700; color: #1f2937;">API Status: Online</span>
+
+        with st.container(key="studio_utility"):
+            with st.container(key="rail_help"), st.popover("Quick guide", help="Quick guide · How to use DocuMind", use_container_width=True):
+                st.markdown("<div class='drawer-heading'>Quick guide</div>", unsafe_allow_html=True)
+                st.markdown("**1 · Upload**\n\nAdd a document on the home page and start analysis.\n\n**2 · Explore**\n\nRead the summary, translation and mind map.\n\n**3 · Practice**\n\nGenerate a quiz or open Subjects to create practice papers.")
+                st.caption("Documents contains saved files. Profile contains account settings. Click the logo to expand or collapse this navigation.")
+            with st.container(key="nav_settings_anchor"), st.popover("Settings", help="Settings", use_container_width=True):
+                st.markdown("<div class='drawer-heading'>Workspace settings</div>", unsafe_allow_html=True)
+                st.caption("Analysis engine · " + ("Configured" if api_key else "API key missing"))
+                st.caption("Translation · " + st.session_state.get("main_summary_target_lang", "Chinese"))
+                st.caption("Handwritten notes · " + ("On" if st.session_state.get("handwritten_note_mode") else "Off"))
+                if uid and err:
+                    st.caption("Storage information unavailable.")
+                elif uid:
+                    doc_count = len(saved_docs) if saved_docs else 0
+                    quota_max = 20
+                    percentage = min(int((doc_count / quota_max) * 100), 100)
+                    progress_color = "#6366f1" if percentage < 80 else "#ef4444"
+
+                    st.markdown(f"""
+                        <div style="padding: 4px 8px;">
+                            <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 600; color: #4b5563; margin-bottom: 6px;">
+                                <span>☁️ Storage Quota</span>
+                                <span>{doc_count}/{quota_max} docs</span>
                             </div>
-                            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.75rem; color: #4b5563;">
-                                <span>⚡ GPU Mode</span>
-                                <span style="background: rgba(16, 185, 129, 0.1); color: #059669; font-weight: 700; padding: 1px 6px; border-radius: 4px;">FAST</span>
-                            </div>
-                            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.75rem; color: #4b5563;">
-                                <span>🧠 Engine Model</span>
-                                <span style="font-family: monospace; font-size: 0.7rem; color: #6366f1; font-weight: 600;">Gemini 1.5 Pro</span>
+                            <div style="width: 100%; height: 6px; background-color: #e2e8f0; border-radius: 99px; overflow: hidden; display: flex;">
+                                <div style="width: {percentage}%; height: 100%; background-color: {progress_color}; border-radius: 99px; transition: width 0.3s ease;"></div>
                             </div>
                         </div>
                     """, unsafe_allow_html=True)
 
-                    if uid:
-                        saved_docs, _ = fetch_saved_summaries(uid, id_token)
-                        doc_count = len(saved_docs) if saved_docs else 0
-                        quota_max = 20
-                        percentage = min(int((doc_count / quota_max) * 100), 100)
-                        progress_color = "#6366f1" if percentage < 80 else "#ef4444"
-
-                        st.markdown(f"""
-                            <div style="padding: 4px 8px;">
-                                <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 600; color: #4b5563; margin-bottom: 6px;">
-                                    <span>☁️ Storage Quota</span>
-                                    <span>{doc_count}/{quota_max} docs</span>
-                                </div>
-                                <div style="width: 100%; height: 6px; background-color: #e2e8f0; border-radius: 99px; overflow: hidden; display: flex;">
-                                    <div style="width: {percentage}%; height: 100%; background-color: {progress_color}; border-radius: 99px; transition: width 0.3s ease;"></div>
-                                </div>
-                                <div style="font-size: 0.68rem; color: #94a3b8; margin-top: 6px;">Upgrade for unlimited docs.</div>
-                            </div>
-                        """, unsafe_allow_html=True)
-                    
-            with p_col3, st.container(key="nav_profile_anchor"):
+            with st.container(key="nav_profile_anchor"):
                 user_profile = st.session_state.get('user_profile', {})
                 profile_name = user_profile.get('name') or user_name
                 profile_role = user_profile.get('role') or 'Standard Account'
                 profile_avatar = user_profile.get('avatar', '')
                 initials = profile_name[0].upper() if profile_name else "U"
-            
+
                 avatar_html = ""
                 if profile_avatar:
-                    avatar_html = f'<img src="{profile_avatar}" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: none; display: block !important;">'
+                    avatar_html = f'<img src="{escape(profile_avatar, quote=True)}" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: none; display: block !important;">'
                 else:
-                    avatar_html = f'<div style="width: 32px; height: 32px; border-radius: 50%; background: #EEF2FF; color: #6366F1; display: flex !important; align-items: center !important; justify-content: center !important; font-weight: 700 !important; font-size: 0.85rem !important; font-family: \'Poppins\', sans-serif !important;">{initials}</div>'
-                
+                    avatar_html = f'<div style="width: 32px; height: 32px; border-radius: 50%; background: #EEF2FF; color: #6366F1; display: flex !important; align-items: center !important; justify-content: center !important; font-weight: 700 !important; font-size: 0.85rem !important; font-family: \'Poppins\', sans-serif !important;">{escape(initials)}</div>'
+
                 with st.popover("Profile", help="Profile and account", use_container_width=True):
                     st.markdown(f"""
                         <div class="drawer-profile-card" style="display: flex; align-items: center; gap: 12px;">
                             {avatar_html}
                             <div style="display: flex; flex-direction: column; overflow: hidden;">
-                                <span style="font-weight: 700; color: #1f2937; font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{profile_name}</span>
-                                <span style="font-size: 0.75rem; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{profile_role}</span>
+                                <span style="font-weight: 700; color: #1f2937; font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{escape(profile_name)}</span>
+                                <span style="font-size: 0.75rem; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{escape(profile_role)}</span>
                             </div>
                         </div>
                     """, unsafe_allow_html=True)
-                
-                    st.button("⚙️ Edit Profile", key="nav_edit_profile_btn", use_container_width=True, on_click=navigate_to, args=("profile",))
-                    
-                    st.button("🏆 Global Leaderboard", key="nav_leaderboard_btn", use_container_width=True, on_click=navigate_to, args=("leaderboard",))
-                    
+
+                    st.button("Edit Profile", icon=":material/person_edit:", key="nav_edit_profile_btn", use_container_width=True, on_click=navigate_to, args=("profile",))
+
+                    st.button("Global Leaderboard", icon=":material/leaderboard:", key="nav_leaderboard_btn", use_container_width=True, on_click=navigate_to, args=("leaderboard",))
+
                     if st.button("Logout", key="nav_logout_button", use_container_width=True, type="primary"):
                         st.session_state.user = None
                         st.session_state.logout_request = True
@@ -4291,86 +3799,47 @@ def _render_main():
                         st.session_state.guest_quiz_attempts = []
                         st.rerun()
 
-    
-    
     # Keep the workspace focused on the upload task.
     if 'is_processing' not in st.session_state:
         st.session_state.is_processing = False
     has_results = 'ocr_results' in st.session_state and not st.session_state.is_processing
-    uploaded_file = None
-
-    from home_design import HOME_HERO
-    st.html(HOME_HERO)
-    # Reuse the library response already loaded for navigation; no extra request.
-    dashboard_docs = saved_docs if uid and not err else None
-    dashboard_stats = [
-        ("▤", "Saved documents", len(dashboard_docs) if dashboard_docs is not None else "—", "In your library", "library"),
-        ("◎", "Translations", sum(bool(doc.get("translation")) for doc in dashboard_docs) if dashboard_docs is not None else "—", "Documents with a translation", "translation"),
-        ("⌘", "Mind maps", sum(bool(doc.get("mindmap_eng") or doc.get("mindmap_trans")) for doc in dashboard_docs) if dashboard_docs is not None else "—", "Documents with a saved map", "maps"),
-    ]
-    st.html('<div class="dashboard-overview">' + ''.join(
-        f'<div class="dashboard-stat stat-{tone}"><span class="dashboard-stat-icon" aria-hidden="true">{icon}</span><div><span class="dashboard-stat-label">{label}</span><strong>{value}</strong></div></div>'
-        for icon, label, value, note, tone in dashboard_stats
-    ) + '</div>')
+    from home_design import dashboard
+    st.html(dashboard(profile_name, saved_docs if uid and not err else None, has_results, st.session_state.is_processing))
 
     # Keep the same upload workspace when reviewing a saved document.
-    setup_container = st.container(border=True, key="setup_container")
-    with setup_container:
-        st.html('<div id="home-upload" class="home-upload-heading"><span class="home-step-number">01</span><div><h2>Upload your notes</h2></div></div>')
-        uploaded_file = st.file_uploader(
-            "Upload Document or Image", 
-            type=["png", "pdf", "docx", "doc", "pptx", "ppt"],
-            label_visibility="visible"
-        )
-        
-        # 1. Preview / Status Section (Full Width, Centered)
-        if uploaded_file is not None:
-            file_type = uploaded_file.name.split('.')[-1].lower()
-            file_size_kb = round(uploaded_file.size / 1024, 1)
-            
-            if file_type in ['png']:
-                col_img_left, col_img_mid, col_img_right = st.columns([1, 2, 1])
-                with col_img_mid:
-                    st.image(uploaded_file, caption=f"{uploaded_file.name} • {file_size_kb} KB", use_container_width=True)
-            else:
-                st.markdown(f"""
-                    <div style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.04) 0%, rgba(5, 150, 105, 0.04) 100%); border-radius: 12px; padding: 14px 20px; border: 1px solid rgba(16, 185, 129, 0.2); display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 10px; margin-bottom: 15px; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.03);">
-                        <div style="display: flex; align-items: center; gap: 14px;">
-                            <span style="font-size: 2rem; line-height: 1;">📄</span>
-                            <div>
-                                <div style="font-weight: 700; color: #0f172a; font-size: 0.95rem;">{uploaded_file.name}</div>
-                                <div style="font-size: 0.8rem; color: #475569; margin-top: 2px; font-weight: 500;">{file_type.upper()} Document • {file_size_kb} KB</div>
-                            </div>
-                        </div>
-                        <span style="background: rgba(16, 185, 129, 0.1); color: #10b981; padding: 4px 10px; border-radius: 99px; font-size: 0.75rem; font-weight: 700; border: 1px solid rgba(16, 185, 129, 0.2);">Ready to Analyze</span>
-                    </div>
-                """, unsafe_allow_html=True)
-        st.markdown("<div style='height: 1px; background: linear-gradient(90deg, rgba(226,232,240,0.1) 0%, rgba(226,232,240,0.8) 50%, rgba(226,232,240,0.1) 100%); margin: 18px 0;'></div>", unsafe_allow_html=True)
-        
-        # 2. Controls & Actions Row (2 balanced columns: Left = Language Select, Right = Buttons)
-        ctrl_col1, ctrl_col2 = st.columns([1, 1], gap="large")
-        
-        with ctrl_col1:
+    with st.container(key="setup_container"):
+        st.html('<div id="home-upload" class="home-upload-heading"><h2>Upload your notes</h2></div>')
+        dropzone, controls = st.columns([1.55, 1], gap="medium", vertical_alignment="center")
+        with dropzone:
+            uploaded_file = st.file_uploader(
+                "Upload Document or Image",
+                type=["png", "pdf", "docx", "doc", "pptx", "ppt"],
+                label_visibility="collapsed"
+            )
+            if uploaded_file is not None:
+                file_type = uploaded_file.name.split('.')[-1].lower()
+                if file_type == "png":
+                    st.image(uploaded_file, caption=uploaded_file.name, use_container_width=True)
+                else:
+                    st.caption(f"{file_type.upper()} · {uploaded_file.size / 1024:,.1f} KB · Ready to analyze")
+
+        with controls:
             target_summary_lang = st.selectbox(
-                "🌐 Summary Translation Language", 
+                "Translate summary to",
                 ["Chinese", "Malay", "Japanese", "French", "Spanish", "Korean", "German", "Tamil", "Hindi"],
                 key="main_summary_target_lang",
                 disabled=st.session_state.get('is_processing', False)
             )
             st.toggle(
-                "✍️ Handwritten Mode (手写笔记模式)", 
+                "Handwritten notes",
                 key="handwritten_note_mode",
                 help="Enable AI Multimodal Vision to accurately transcribe handwritten notes, cursive script, and notebook paper.",
                 disabled=st.session_state.get('is_processing', False)
             )
-            
-        with ctrl_col2:
-            st.markdown("<label style='font-size: 0.98rem; font-weight: 700; color: #1e293b; display: inline-block; margin-bottom: 8px;'>⚡ Actions</label>", unsafe_allow_html=True)
-            
-            # Action Buttons Row
-            btn_col1, btn_col2 = st.columns(2)
+
+            btn_col1, btn_col2 = st.columns([1.25, 1], gap="small")
             with btn_col1:
-                button_label = "⌛ Processing..." if st.session_state.is_processing else "▶ Start Analysis"
+                button_label = "Processing…" if st.session_state.is_processing else "Analyze notes"
                 is_disabled = st.session_state.is_processing or (uploaded_file is None)
                 if st.button(button_label, type="primary", use_container_width=True, disabled=is_disabled, key="main_start_analysis_btn"):
                     st.session_state.is_processing = True
@@ -4380,28 +3849,30 @@ def _render_main():
                     st.rerun()
             with btn_col2:
                 if has_results:
-                    if st.button("🗑️ Clear Results", type="secondary", use_container_width=True, key="main_clear_results_btn"):
+                    if st.button("Clear results", type="secondary", use_container_width=True, key="main_clear_results_btn"):
                         del st.session_state.ocr_results
                         if 'quiz_data' in st.session_state: del st.session_state['quiz_data']
                         if 'quiz_submitted' in st.session_state: del st.session_state['quiz_submitted']
                         if 'quiz_mode_active' in st.session_state: st.session_state['quiz_mode_active'] = False
                         st.rerun()
                 else:
-                    st.button("🗑️ Clear Results", type="secondary", use_container_width=True, disabled=True, key="main_clear_disabled_btn")
+                    st.button("Clear results", type="secondary", use_container_width=True, disabled=True, key="main_clear_disabled_btn")
+
+    analysis_error = st.session_state.pop("analysis_error", None)
+    if analysis_error:
+        st.warning(analysis_error)
 
     if not has_results and not st.session_state.is_processing:
         from home_tools import render_home_tools
-        render_home_tools(uid, id_token, fetch_quiz_attempts)
         with st.container(key="home_continue_learning", border=False):
-            st.html('<div class="home-section-heading"><span class="home-section-icon" aria-hidden="true">▤</span><div><h3>Recent documents</h3></div></div>')
+            st.html('<div id="studio-recent" class="home-section-heading"><h3>Recent documents</h3></div>')
             recent_docs = saved_docs if uid and not err else []
             if recent_docs:
                 recent_columns = st.columns(3, gap="medium")
                 for recent_index, recent_doc in enumerate(recent_docs[:3]):
                     with recent_columns[recent_index], st.container(key=f"recent_document_{recent_index}"):
-                        from html import escape
                         display_doc_title = str(recent_doc.get("title", "Untitled"))
-                        st.html(f'<div class="recent-doc-heading"><span class="recent-doc-icon" aria-hidden="true">▤</span><span>SAVED DOCUMENT</span></div><div class="recent-doc-title" title="{escape(display_doc_title, quote=True)}">{escape(display_doc_title.replace("_", " "))}</div>')
+                        st.html(f'<div class="recent-doc-heading"><span class="recent-doc-icon" aria-hidden="true"></span><span>Saved</span></div><div class="recent-doc-title" title="{escape(display_doc_title, quote=True)}">{escape(display_doc_title.replace("_", " "))}</div>')
                         st.caption(f"{recent_doc.get('language', 'Chinese')} translation available" if recent_doc.get('translation') else "Summary ready to review")
                         if st.button("Open document →", key=f"resume_saved_{recent_index}", use_container_width=True):
                             recent_id = recent_doc.get("id")
@@ -4429,7 +3900,9 @@ def _render_main():
             else:
                 st.caption("Save an analysis to your library and it will appear here.")
 
-        with st.expander("📒 Mistake notebook · Revisit tricky questions", expanded=False):
+        render_home_tools(uid, id_token, fetch_quiz_attempts)
+
+        with st.expander("Mistake notebook", expanded=False):
             # Load on request rather than adding a history request to every home render.
             if st.button("Open mistake notebook", key="open_mistake_notebook"):
                 notebook_attempts, notebook_error = fetch_quiz_attempts(uid, id_token) if uid else (st.session_state.get('guest_quiz_attempts', []), None)
@@ -4470,34 +3943,27 @@ def _render_main():
                 st.markdown("""
 - **Start with one topic.** Upload a single lecture or chapter for a focused study session.
 - **Use a clear source.** For images, keep the page upright, well lit, and fully visible.
-- **Working with handwriting?** Enable Handwritten Mode before starting analysis.
+- **Working with handwriting?** Turn on **Handwritten notes** before analysis.
 - **Keep useful results.** After analysis, open **Save to my library** to save them to your account.
                 """)
 
     if st.session_state.is_processing:
-        if not api_key:
-            st.error("Please enter your Gemini API Key in the sidebar first!")
+        # Rerender the controls after an error so the file can be retried.
+        def reset_analysis(message):
+            st.session_state.analysis_error = message
             st.session_state.is_processing = False
-            return
+            st.rerun()
+
+        if not api_key:
+            reset_analysis("Analysis is unavailable. The app needs a Gemini API key.")
+        if uploaded_file is None:
+            reset_analysis("Please select a file to analyze.")
 
         try:
-            # Progress placeholder
-            my_bar = st.progress(0, text="Initializing analysis...")
-            status_placeholder = st.empty()
-
-            # Dynamic results area with loading animation
-            results_placeholder = st.empty()
-            with results_placeholder.container():
-                st.markdown("<div style='margin-top: 2rem; text-align: center;'>", unsafe_allow_html=True)
-                st.spinner("Synthesizing your document details...")
-                st.markdown("</div>", unsafe_allow_html=True)
-
-            # Step 1: OCR / Multimodal Vision Extraction
             is_hw = st.session_state.get('handwritten_note_mode', False)
-            step1_text = "Transcribing handwritten notes with AI Vision..." if is_hw else "Extracting text components..."
-            status_placeholder.markdown(f"🔍 <span style='color: #f59e0b; font-weight: 600;'>Step 1/2:</span> {step1_text}", unsafe_allow_html=True)
-            my_bar.progress(10, text=f"🔍 {'Multimodal AI Vision' if is_hw else 'OCR Engine'}: {step1_text}")
-            
+            step = "Transcribing handwritten notes" if is_hw else "Reading your document"
+            my_bar = st.progress(10, text=f"1 of 4 · {step}…")
+
             import importlib
             import ocr_engine
             # Ensure fresh module is loaded if running under hot-reloaded environment
@@ -4507,11 +3973,10 @@ def _render_main():
 
             start_time = time.time()
             uploaded_file.seek(0)
-            
+
             def update_progress(current, total):
                 percent = min(10 + int((current / total) * 40), 50)
-                my_bar.progress(percent, text=f"🔍 {'AI Vision' if is_hw else 'OCR Engine'}: Processing page {current}/{total}...")
-                status_placeholder.markdown(f"🔍 <span style='color: #f59e0b; font-weight: 600;'>Step 1/2:</span> Extracting text ({current}/{total})...", unsafe_allow_html=True)
+                my_bar.progress(percent, text=f"1 of 4 · {step} · Page {current} of {total}")
 
             try:
                 raw_text = extract_text_from_image(
@@ -4534,37 +3999,24 @@ def _render_main():
             ocr_time = time.time() - start_time
             
             if not raw_text or "⚠️" in raw_text:
-                st.warning(raw_text if raw_text else "No text detected.")
-                st.session_state.is_processing = False
-                return
+                reset_analysis(raw_text or "No text detected. Try a clearer scan or enable handwritten notes.")
 
-            # Step 2: LLM Summarization
-            status_placeholder.markdown("🧠 <span style='color: #f59e0b; font-weight: 600;'>Step 2/4:</span> Generating AI summary...", unsafe_allow_html=True)
-            my_bar.progress(50, text="🧠 AI Brain: Synthesizing intelligent summary...")
-            
+            my_bar.progress(50, text="2 of 4 · Summarizing your notes…")
             from summarizer import summarize_text
             summary_result = summarize_text(raw_text, api_key)
-            
-            # Step 3: Translation
-            status_placeholder.markdown(f"🏮 <span style='color: #f59e0b; font-weight: 600;'>Step 3/4:</span> Translating to {st.session_state.main_summary_target_lang}...", unsafe_allow_html=True)
-            my_bar.progress(70, text="🧠 AI Brain: Translating findings...")
+
+            my_bar.progress(70, text=f"3 of 4 · Translating to {target_summary_lang}…")
             from summarizer import translate_text
             translation_result = translate_text(summary_result, api_key, target_language=st.session_state.main_summary_target_lang)
 
-            # Step 4: Mindmap Generation
-            status_placeholder.markdown("🗺️ <span style='color: #f59e0b; font-weight: 600;'>Step 4/4:</span> Generating interactive mindmap...", unsafe_allow_html=True)
-            my_bar.progress(85, text="🧠 AI Brain: Designing interactive mindmap...")
+            my_bar.progress(85, text="4 of 4 · Drawing your mind map…")
             from summarizer import generate_mindmap
             mindmap_eng = generate_mindmap(summary_result, api_key, target_language="English")
             mindmap_trans = translate_text(mindmap_eng, api_key, target_language=st.session_state.main_summary_target_lang)
 
-            # Complete
-            my_bar.progress(100, text="✅ Analysis successfully completed!")
-            status_placeholder.markdown("✨ <span style='color: #10b981; font-weight: 700;'>Complete!</span> Findings are ready below.", unsafe_allow_html=True)
-            time.sleep(1)
-            my_bar.empty()
+            my_bar.progress(100, text="Analysis complete")
             st.toast("Analysis complete!", icon="✅")
-            
+
             # Clean filename by stripping the file extension
             clean_filename = uploaded_file.name if uploaded_file else ""
             if clean_filename and '.' in clean_filename:
@@ -4585,9 +4037,7 @@ def _render_main():
             st.rerun()
 
         except Exception as e:
-            st.error(f"An unexpected error occurred: {str(e)}")
-            st.session_state.is_processing = False
-            return
+            reset_analysis(f"Analysis could not be completed. {e}")
 
     # Display results if they exist in session state
     if 'ocr_results' in st.session_state and not st.session_state.is_processing:
@@ -4603,7 +4053,7 @@ def _render_main():
         word_count = len(raw_text.split())
         is_saved = results.get('is_loaded_from_db', False)
 
-        st.markdown('<div class="results-heading"><h2>Document workspace</h2></div>', unsafe_allow_html=True)
+        st.markdown('<div id="document-workspace" class="results-heading"><h2>Document workspace</h2></div>', unsafe_allow_html=True)
 
         # Prepare data for Export popover (needed regardless of rename mode)
         from doc_generator import generate_docx
@@ -4678,19 +4128,17 @@ def _render_main():
                 st.markdown("<div style='margin-top: 4px;'></div>", unsafe_allow_html=True)
                 render_export_and_share_popover(docx_data, md_data, results, summary_result, translation_result=translation_result, result_lang=result_lang, key_suffix="_r")
         else:
-            # ── Row 2: [badge][pencil] then spacer then [Export] far right ──
-            badge_col, pencil_col, spacer_col, export_col = st.columns(
-                [5, 0.4, 0.2, 1.6], gap="small", vertical_alignment="center"
+            badge_col, pencil_col, export_col = st.columns(
+                [5, 1.4, 1.6], gap="small", vertical_alignment="center"
             )
             with badge_col:
-                from html import escape
                 st.markdown(
                     f'<div class="results-document" title="{escape(filename, quote=True)}">{escape(filename)}</div>',
                     unsafe_allow_html=True
                 )
             with pencil_col:
                 if is_saved:
-                    if st.button("✏️", key=f"rename_btn_{doc_id}", help=f"Rename: {filename}"):
+                    if st.button("Rename", icon=":material/edit:", key=f"rename_btn_{doc_id}", help=f"Rename: {filename}"):
                         st.session_state[rename_key] = True
                         st.rerun()
             with export_col:
@@ -4699,18 +4147,10 @@ def _render_main():
 
 
         # ── Row 3: Stats bar ─────────────────────────────────────────────
-        db_badge_html = (
-            '  •  <span style="background-color: rgba(16, 185, 129, 0.1); color: #059669; font-size: 0.78rem; font-weight: 700; padding: 3px 10px; border-radius: 99px; display: inline-flex; align-items: center; vertical-align: middle; gap: 4px;">'
-            '☁️ Cloud Saved'
-            '</span>'
-        ) if is_saved else ""
-        st.markdown(
-            f"<div style='font-size: 0.98rem; color: #475569; font-weight: 500; margin-top: 8px; margin-bottom: 24px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px;'>"
-            f"{word_count:,} words · {page_count} pages · Processed in {ocr_time:.1f}s{db_badge_html}"
-            f"</div>",
-            unsafe_allow_html=True
-        )
-
+        saved_badge = '<span>Cloud saved</span>' if is_saved else ""
+        duration = "" if is_saved else f" · Processed in {ocr_time:.1f}s"
+        page_label = "page" if page_count == 1 else "pages"
+        st.html(f'<div class="reading-meta">{word_count:,} words · {page_count} {page_label}{duration}{saved_badge}</div>')
 
         # Cloud Database Saving UI (Flat layout Notion-style)
         if not is_saved:
@@ -4767,10 +4207,8 @@ def _render_main():
                     else:
                         st.error("User not authenticated.")
 
-        st.markdown("<br>", unsafe_allow_html=True)
-
         with st.container(key="study_assistant_launcher"):
-            with st.popover("Study assistant", icon="💬", help="Open your study assistant. Click outside the panel or press Escape to close."):
+            with st.popover("Study assistant", icon=":material/chat_bubble:", help="Open your study assistant. Click outside the panel or press Escape to close."):
                 with st.container(key="chatbot_container"):
                     render_left_panel(raw_text, summary_result, api_key, results)
 
@@ -4785,7 +4223,6 @@ def _render_main():
                     copy_to_clipboard(summary_result, "Copy Summary")
                 
                 import re
-                from html import escape
                 summary_lines = summary_result.splitlines()
                 headings = []
                 fenced = False
@@ -5368,7 +4805,7 @@ def _render_main():
                     st.code(selected_mindmap, language="markdown")
                     
             with tab4, st.container(key="quiz_workspace"):
-                st.html('<div class="quiz-hub-heading"><span>YOUR STUDY SPACE</span><h3>Practice at your own pace</h3><p>Choose a quiz, review cards, or revisit your progress.</p></div>')
+                st.html('<div class="quiz-hub-heading"><h3>Practice &amp; review</h3></div>')
                 quiz_section = st.session_state.get("quiz_hub_section", "Quiz")
                 def select_quiz_section(section):
                     st.session_state.quiz_hub_section = section
@@ -5454,7 +4891,7 @@ def _render_main():
                                     
                     # Keep quiz creation as the primary action.
                     with st.container(border=False, key="quiz_setup_card"):
-                        st.html('<div class="quiz-form-heading"><span class="quiz-kicker">MAKE IT YOURS</span><h4>Ready for a little challenge?</h4><p>Set your difficulty, time and translation. We will take it from here.</p></div>')
+                        st.html('<div class="quiz-form-heading"><h4>Quiz settings</h4></div>')
                                     
                         config_col1, config_col2, config_col3 = st.columns([1, 1, 1])
 
@@ -5965,22 +5402,10 @@ def _render_main():
                                             st.session_state.quiz_timer_start = None
                                             st.rerun()
 
-        st.markdown("<br>", unsafe_allow_html=True)
-
     st.html("""
-        <div class="about-section-divider" aria-hidden="true"><span>✦</span></div>
-        <footer class="documind-footer" aria-label="About DocuMind">
-            <div class="footer-about">
-                <span class="footer-eyebrow">ABOUT DOCUMIND</span>
-                <h2>A little clarity.<br>A lot more possibility.</h2>
-                <p>DocuMind helps you turn lecture notes and documents into a clearer path to learning — with summaries, translations, mind maps, and quizzes in one place.</p>
-            </div>
-            <div class="footer-purpose">
-                <h3>Made for your study rhythm</h3>
-                <p>Find the key ideas. Explore the connections. Practice what you have learned.</p>
-                <div class="footer-topics"><span>Understand</span><span>Connect</span><span>Practice</span></div>
-            </div>
-            <div class="footer-signoff"><strong>DocuMind <span aria-hidden="true">✦</span></strong><span>Less reading. More understanding.</span></div>
+        <footer class="documind-footer">
+            <strong>DocuMind <span aria-hidden="true">✦</span></strong>
+            <a href="#studio-top">Back to top ↑</a>
         </footer>
     """)
 

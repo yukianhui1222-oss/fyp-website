@@ -2,7 +2,9 @@
 import os
 os.environ['NAV_TEST_DELAY'] = '0'
 import unittest
+from io import BytesIO
 from pathlib import Path
+from unittest.mock import Mock, patch
 from streamlit.testing.v1 import AppTest
 
 class NavigationTests(unittest.TestCase):
@@ -54,6 +56,44 @@ class NavigationTests(unittest.TestCase):
         self.click('toggle_navigation', 'home')
         self.click('rail_subjects', 'library')
 
+    def test_dashboard_library_totals_and_actions(self):
+        from home_design import dashboard
+        docs = [{'translation': 'Notes', 'mindmap_trans': 'Map'}, {'mindmap_eng': 'Map'}, {}]
+        landing = dashboard('<Ada> Example', docs, False)
+        self.assertIn('&lt;Ada&gt;', landing)
+        for label, count in [('Documents', 3), ('Translations', 1), ('Mind maps', 2)]:
+            self.assertIn(f'<span>{label}</span><strong>{count}</strong>', landing)
+        self.assertIn('href="#studio-recent"', landing)
+        self.assertNotIn('href="#studio-recent"', dashboard('', docs, False, processing=True))
+        reader = dashboard('', None, True)
+        self.assertEqual(reader.count('<strong>—</strong>'), 3)
+        self.assertIn('href="#document-workspace"', reader)
+        self.assertNotIn('href="#studio-review"', reader)
+
+    def test_analyze_retry_after_empty_scan(self):
+        # Keep the Streamlit widgets and reruns real. Only the file and external
+        # services are substituted so the test needs no model or credentials.
+        upload = BytesIO(b"offline lecture")
+        upload.name = 'Lecture 1.pdf'
+        upload.size = len(upload.getvalue())
+        ocr = Mock()
+        ocr.extract_text_from_image.side_effect = ['', 'Sample notes']
+        with patch('streamlit.file_uploader', return_value=upload), \
+             patch.dict('sys.modules', {'ocr_engine': ocr}), \
+             patch('summarizer.summarize_text', return_value='## Notes\nA short summary'), \
+             patch('summarizer.translate_text', return_value='Translation'), \
+             patch('summarizer.generate_mindmap', return_value='# Notes'):
+            self.app.selectbox(key='main_summary_target_lang').set_value('Malay')
+            self.app.toggle(key='handwritten_note_mode').set_value(True).run()
+            self.click('main_start_analysis_btn', 'home')
+            self.assertTrue(any('No text detected' in w.value for w in self.app.warning))
+            self.assertFalse(self.app.button(key='main_start_analysis_btn').disabled)
+            self.click('main_start_analysis_btn', 'results')
+            self.assertTrue(ocr.extract_text_from_image.call_args.kwargs['handwritten_mode'])
+            self.assertEqual(self.app.session_state['ocr_results']['filename'], 'Lecture 1')
+            self.assertEqual(self.app.tabs[1].label, 'Malay translation')
+            self.click('main_clear_results_btn', 'home')
+
     def test_home_library_profile_leaderboard_round_trips(self):
         for _ in range(2):
             self.click('open_subject_library', 'library')
@@ -104,6 +144,8 @@ class NavigationTests(unittest.TestCase):
         next(r for r in self.app.radio if r.label == 'Options').set_value(self.app.session_state['quiz_data'][0]['correct_answer']).run()
         self.click('submit_answer_action_btn', 'quiz')
         self.assertTrue(self.app.button(key='next_quiz_action_btn'))
+        self.assertEqual(self.app.radio(key='radio_q_0').value, self.app.session_state['user_ans_0'])
+        self.assertTrue(any('1 / 2 answered' in e.proto.body for e in self.app.get('html')))
         self.click('next_quiz_action_btn', 'quiz')
         self.assertTrue(any('What absorbs light?' in m.value for m in self.app.markdown))
         self.click('prev_quiz_action_btn', 'quiz')

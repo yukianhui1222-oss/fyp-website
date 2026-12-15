@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 330" fill="none">
+  <title>Morning reading with a curious black cat</title>
+  <defs>
+    <path id="shine" d="M0-16Q2-2 13 0Q2 2 0 16Q-2 2-13 0Q-2-2 0-16Z"/>
+    <path id="leaf" d="M0 0Q-30-16-13-66Q15-46 0 0Z"/>
+    <pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="1.2" fill="#574394" opacity=".36"/>
+    </pattern>
+    <linearGradient id="day" x2="0" y2="1">
+      <stop stop-color="#ffd19d"/><stop offset="1" stop-color="#fff3c2"/>
+    </linearGradient>
+  </defs>
+  <circle cx="297" cy="195" r="157" fill="url(#day)"/>
+  <circle cx="297" cy="195" r="172" stroke="#fff6d7" stroke-dasharray="6 8" stroke-width="1.4"/>
+  <path d="M54 134Q53 115 75 115Q82 86 108 88Q131 89 135 107Q154 101 162 118Q184 116 184 134ZM370 109Q372 95 389 94Q397 68 421 71Q443 71 449 98Q470 91 477 109Z" fill="#fffbee"/>
+  <path d="M410 189Q498 148 532 202V307H330Z" fill="url(#dots)"/>
+  <g stroke="#28233e" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
+    <!-- Notes and glints in the sky. -->
+    <g transform="rotate(-15 150 79)">
+      <path d="M101 64 177 48 145 99 136 77 115 82Z" fill="#fffaf1"/>
+      <path d="M115 82 177 48 136 77 130 92Z" fill="#ff8268"/>
+      <path d="m130 92 10-6-4-9Z" fill="#272341"/>
+    </g>
+    <path d="M111 92C76 112 109 159 64 175S7 142 45 153S76 208 19 225" stroke-dasharray="5 8" stroke-width="2"/>
+    <use href="#shine" x="213" y="34" fill="#ff785b" stroke-width="2"/>
+    <use href="#shine" x="469" y="53" fill="#ffe581" stroke-width="2"/>
+    <use href="#shine" x="390" y="145" fill="#fff" stroke-width="2"/>
+    <use href="#shine" x="62" y="55" fill="#fff" stroke="none"/>
+    <use href="#shine" x="513" y="134" fill="#fff" stroke="none"/>
+    <path d="m335 53 7-18m6 27 15-13m-6 25 16-2" stroke-width="4"/>
+    <!-- Desk and a speckled planter. -->
+    <path d="M0 299Q0 290 42 290H570V340H0Z" fill="#ff967c" stroke="none"/>
+    <path d="M19 292Q66 288 565 290"/>
+    <path d="M455 274q-21-53-30-70m37 69q-8-60-1-102m4 100q16-49 40-77"/>
+    <g fill="#6fbbaa">
+      <use href="#leaf" transform="translate(458 218) rotate(16) scale(1.24)"/>
+      <use href="#leaf" transform="translate(447 244) rotate(-40) scale(1.14)"/>
+      <use href="#leaf" transform="translate(477 232) rotate(56) scale(1.16)"/>
+    </g>
+    <path d="m458 210 4-48m-19 78-36-30m73 16 32-28" stroke-width="2"/>
+    <ellipse cx="466" cy="294" rx="55" ry="6" fill="#402a57" stroke="none" opacity=".32"/>
+    <path d="M415 242H510L498 287Q496 294 488 294H438Q430 294 428 287Z" fill="#ffe06a"/>
+    <rect x="410" y="234" width="105" height="16" rx="6" fill="#ffed9a"/>
+    <path d="M443 260v21m14-21v21m14-21v21m14-21v21" stroke="#eb9746" stroke-width="5"/>
+    <!-- The reader, with a curled tail and little white socks. -->
+    <path d="M270 239Q210 237 189 204C169 171 180 134 143 135C119 135 115 155 130 159C160 157 140 206 163 235Q197 272 270 268" fill="#201d35"/>
+    <path d="m147 174 22-8m-18 25 23-6" stroke="#544976" stroke-width="7"/>
+    <path d="M174 241C183 139 320 120 358 218L377 275H163Z" fill="#201d35"/>
+    <path d="M203 155Q196 122 200 77Q201 70 209 74L250 102Q275 95 301 102L345 74Q353 70 353 81L349 142C364 194 331 212 275 212C221 212 190 191 203 155Z" fill="#201d35"/>
+    <path d="m211 90 25 18-24 11Zm130 0-26 18 24 11Z" fill="#f89992" stroke="none"/>
+    <path d="m241 129 6-3m57 0 6 3" stroke="#736796" stroke-width="4"/>
+    <g fill="#ffe386" stroke="none">
+      <ellipse cx="238" cy="156" rx="17" ry="19"/>
+      <ellipse cx="313" cy="156" rx="17" ry="19"/>
+    </g>
+    <g fill="#19172b" stroke="none"><ellipse cx="243" cy="160" rx="8" ry="13"/><ellipse cx="308" cy="160" rx="8" ry="13"/></g>
+    <circle cx="246" cy="155" r="3" stroke="none" fill="#fff"/>
+    <circle cx="311" cy="155" r="3" stroke="none" fill="#fff"/>
+    <path d="M265 178Q269 184 276 176Q283 184 287 178" stroke="#fff6e7" stroke-width="2"/>
+    <path d="M269 170Q276 166 283 170L276 177Z" fill="#ff947f" stroke="none"/>
+    <path d="m212 167-28-7m29 16-29 5m153-14 29-7m-29 16 29 5" stroke-width="2.3"/>
+    <!-- Stacked hardbacks with rounded spines and cloth bookmarks. -->
+    <ellipse cx="233" cy="302" rx="214" ry="10" fill="#473357" opacity=".29" stroke="none"/>
+    <path d="M169 267H416V301H169Q148 284 169 267Z" fill="#6050ad"/>
+    <path d="M211 272H416Q412 283 416 296H211Q196 284 211 272Z" fill="#fff7dc"/>
+    <path d="M215 280H399m-176 8h179" stroke="#dcbf9e" stroke-width="1.6"/>
+    <path d="M178 273v22m9-22v22" stroke="#e1ceff"/>
+    <path d="M373 247H131V276H373Q397 262 373 247Z" fill="#58ad9e"/>
+    <path d="M318 252H131Q135 262 131 271H318Q331 261 318 252Z" fill="#fff8df"/>
+    <path d="M146 265H310" stroke="#dcbf9e" stroke-width="2"/>
+    <path d="M349 257v12m10-12v12" stroke="#d8f1da"/>
+    <!-- The open book. -->
+    <path d="M129 204Q220 198 275 218Q340 197 425 204L409 253Q340 241 275 264Q207 241 144 253Z" fill="#ff7055"/>
+    <path d="M143 198Q217 182 275 217Q331 183 410 198L397 242Q330 233 275 257Q217 233 156 242Z" fill="#fff8dc"/>
+    <path d="M147 199Q206 189 275 221Q352 186 406 200M275 218V256" stroke-width="2"/>
+    <path d="m257 228-38-10m42 23-30-8m59-6 33-10m-35 24 31-9" stroke="#c8a989" stroke-width="2"/>
+    <path d="M325 225L341 221 343 257 334 250 326 258Z" fill="#ff785b" stroke-width="2"/>
+    <path d="M172 211C161 187 214 183 210 211Q209 219 202 217Q196 221 190 218Q174 222 172 211ZM381 211C392 187 339 183 343 211Q344 219 351 217Q357 221 363 218Q379 222 381 211Z" fill="#fff6e6"/>
+    <path d="m185 209 2 9m10-9 2 8m169-8-2 9m-10-9-2 8" stroke-width="2"/>
+    <!-- A striped coffee mug. -->
+    <path d="M73 250C39 234 32 285 79 276" stroke-width="13"/>
+    <path d="M73 250C39 234 32 285 79 276" stroke="#fffbee" stroke-width="7"/>
+    <path d="M64 237H137L131 286Q130 298 118 298H85Q73 298 72 286Z" fill="#fffbee"/>
+    <path d="M80 243 86 291m13-48 2 48m16-48-1 48" stroke="#ff7959" stroke-width="9"/>
+    <path d="M87 223C96 214 76 209 91 196M107 221C122 207 94 193 110 179" stroke="#fffbee" stroke-width="4"/>
+  </g>
+</svg>

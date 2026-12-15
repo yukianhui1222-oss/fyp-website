@@ -3,4 +3,6 @@ from pathlib import Path
 
 
 def load_theme():
-    return '<style>' + Path(__file__).with_name('ui_theme.css').read_text(encoding='utf-8') + '</style>'
+    sheets = ("ui_theme.css", "studio.css", "library_studio.css", "account_studio.css")
+    css = "\n".join(Path(__file__).with_name(sheet).read_text(encoding="utf-8") for sheet in sheets)
+    return f"<style>{css}</style>"
