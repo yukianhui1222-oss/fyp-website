@@ -56,6 +56,28 @@ class NavigationTests(unittest.TestCase):
         self.click('toggle_navigation', 'home')
         self.click('rail_subjects', 'library')
 
+    def test_home_documents_and_settings_popovers(self):
+        def popover(label):
+            return next(p for p in self.app.get('popover') if p.proto.popover.label == label)
+
+        def settings_html():
+            return '\n'.join(e.proto.body for e in popover('Settings').get('html'))
+
+        documents = popover('Documents')
+        self.assertEqual(documents.button(key='load_doc_navigation-doc').label, 'Navigation sample notes')
+        self.assertIsNotNone(documents.button(key='del_doc_navigation-doc'))
+        initial = settings_html()
+        self.assertIn('Chinese', initial)
+        self.assertRegex(initial, r'\b1\s*/\s*20 docs\b')
+        self.assertRegex(initial, r'\bOff\b')
+
+        self.app.selectbox(key='main_summary_target_lang').set_value('Malay')
+        self.app.toggle(key='handwritten_note_mode').set_value(True).run()
+        self.assertRoute('home')
+        updated = settings_html()
+        self.assertIn('Malay', updated)
+        self.assertRegex(updated, r'\bOn\b')
+
     def test_dashboard_library_totals_and_actions(self):
         from home_design import dashboard
         docs = [{'translation': 'Notes', 'mindmap_trans': 'Map'}, {'mindmap_eng': 'Map'}, {}]

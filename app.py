@@ -2672,35 +2672,6 @@ def _render_main():
             color: #EF4444 !important;
         }
         
-        /* Delete buttons wrapper styling - Clean Centered Circle */
-        div[class*="st-key-del_doc_"] button {
-            color: #9ca3af !important;
-            padding: 6px !important;
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            text-align: center !important;
-            width: 32px !important;
-            height: 32px !important;
-            border-radius: 50% !important;
-            background-color: transparent !important;
-            box-shadow: none !important;
-            margin: 0 auto !important;
-        }
-        div[class*="st-key-del_doc_"] button:hover {
-            color: #ef4444 !important;
-            background-color: #fef2f2 !important;
-        }
-        
-        /* Force document list load buttons to stay single-line and use ellipsis */
-        div[class*="st-key-load_doc_"] button p {
-            white-space: nowrap !important;
-            overflow: hidden !important;
-            text-overflow: ellipsis !important;
-            display: block !important;
-            width: 100% !important;
-        }
-
         /* Rename pencil button: hug the badge and vertically center */
         div[class*="st-key-rename_btn_"] {
             padding-left: 0 !important;
@@ -3265,14 +3236,6 @@ def _render_main():
         div[data-testid="stPopoverBody"] button[data-testid="baseButton-secondary"]:hover p {
             color: #8B5CF6 !important;
         }
-        div[data-testid="stPopoverBody"] div[class*="st-key-del_doc_"] button {
-            color: #9ca3af !important;
-        }
-        div[data-testid="stPopoverBody"] div[class*="st-key-del_doc_"] button:hover {
-            color: #ef4444 !important;
-            background-color: #fef2f2 !important;
-        }
-
         /* Global st.selectbox overrides to force premium white styling */
         div[data-testid="stSelectbox"] div[role="button"],
         div[data-testid="stSelectbox"] div[role="combobox"],
@@ -3459,6 +3422,8 @@ def _render_main():
     initialize_models()
     from html import escape
 
+    from home_design import dashboard, documents_heading, workspace_settings
+
     # Compact navigation with a keyboard-accessible brand toggle.
     nav_expanded = st.session_state.get("nav_expanded", False)
     with st.container(key="studio_rail_expanded" if nav_expanded else "studio_rail_collapsed"):
@@ -3466,6 +3431,7 @@ def _render_main():
         id_token = user_info.get("idToken") if user_info else None
         saved_docs, err = fetch_saved_summaries(uid, id_token) if uid else ([], None)
 
+        doc_count = len(saved_docs or []) if uid and not err else None
         with st.container(key="studio_main"):
             with st.container(key="nav_brand_toggle"):
                 st.button("DocuMind", key="toggle_navigation", help="Collapse navigation" if nav_expanded else "Expand navigation", use_container_width=True, on_click=toggle_navigation)
@@ -3475,8 +3441,9 @@ def _render_main():
                 st.button("Leaderboard", key="rail_ranking", help="Leaderboard · View learning rankings", use_container_width=True, on_click=navigate_to, args=("leaderboard",))
 
                 with st.container(key="nav_documents_anchor"), st.popover("Documents", help="Documents · Saved files and subject folders", use_container_width=True):
-                    st.markdown("<div class='drawer-heading'>Your documents</div>", unsafe_allow_html=True)
-                    st.button("Subject folders & practice papers", key="open_subject_library", use_container_width=True, on_click=navigate_to, args=("library",))
+                    st.html(documents_heading(doc_count))
+                    st.button("Subject folders & practice papers", icon=":material/auto_stories:",
+                              key="open_subject_library", use_container_width=True, on_click=navigate_to, args=("library",))
 
                     if not uid:
                         st.caption("Log in to view saved summaries.")
@@ -3490,14 +3457,12 @@ def _render_main():
                             for doc in saved_docs:
                                 doc_title = doc.get("title", "Untitled")
                                 doc_id = doc.get("id")
-                                display_title = doc_title if len(doc_title) <= 22 else doc_title[:20] + "..."
-
-                                is_active = (active_doc_id == doc_id)
-                                prefix = "● " if is_active else ""
-
+                                is_active = active_doc_id == doc_id
                                 h_col1, h_col2 = st.columns([7, 1], gap="small")
                                 with h_col1:
-                                    if st.button(f"{prefix}{display_title}", key=f"load_doc_{doc_id}", use_container_width=True, help=doc_title):
+                                    if st.button(doc_title, icon=":material/description:", key=f"load_doc_{doc_id}",
+                                                 type="primary" if is_active else "secondary", use_container_width=True,
+                                                 help="Open · " + doc_title if is_active else doc_title):
                                         st.session_state.ocr_results = {
                                             'id': doc_id,
                                             'raw_text': doc.get("raw_text", "Loaded from cloud account database."),
@@ -3525,7 +3490,8 @@ def _render_main():
                                         st.toast(f"Loaded summary: {doc_title}!", icon="📥")
                                         st.rerun()
                                 with h_col2:
-                                    if st.button("🗑️", key=f"del_doc_{doc_id}", use_container_width=True, help=f"Delete '{doc_title}'"):
+                                    if st.button("Delete", icon=":material/delete_outline:", key=f"del_doc_{doc_id}",
+                                                 use_container_width=True, help=f"Delete '{doc_title}'"):
                                         success, msg = delete_summary_from_firestore(uid, doc_id, id_token)
                                         if success:
                                             st.toast(f"Deleted '{doc_title}'!", icon="🗑️")
@@ -3543,29 +3509,11 @@ def _render_main():
                 st.markdown("**1 · Upload**\n\nAdd a document on the home page and start analysis.\n\n**2 · Explore**\n\nRead the summary, translation and mind map.\n\n**3 · Practice**\n\nGenerate a quiz or open Subjects to create practice papers.")
                 st.caption("Documents contains saved files. Profile contains account settings. Click the logo to expand or collapse this navigation.")
             with st.container(key="nav_settings_anchor"), st.popover("Settings", help="Settings", use_container_width=True):
-                st.markdown("<div class='drawer-heading'>Workspace settings</div>", unsafe_allow_html=True)
-                st.caption("Analysis engine · " + ("Configured" if api_key else "API key missing"))
-                st.caption("Translation · " + st.session_state.get("main_summary_target_lang", "Chinese"))
-                st.caption("Handwritten notes · " + ("On" if st.session_state.get("handwritten_note_mode") else "Off"))
-                if uid and err:
-                    st.caption("Storage information unavailable.")
-                elif uid:
-                    doc_count = len(saved_docs) if saved_docs else 0
-                    quota_max = 20
-                    percentage = min(int((doc_count / quota_max) * 100), 100)
-                    progress_color = "#6366f1" if percentage < 80 else "#ef4444"
-
-                    st.markdown(f"""
-                        <div style="padding: 4px 8px;">
-                            <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 600; color: #4b5563; margin-bottom: 6px;">
-                                <span>☁️ Storage Quota</span>
-                                <span>{doc_count}/{quota_max} docs</span>
-                            </div>
-                            <div style="width: 100%; height: 6px; background-color: #e2e8f0; border-radius: 99px; overflow: hidden; display: flex;">
-                                <div style="width: {percentage}%; height: 100%; background-color: {progress_color}; border-radius: 99px; transition: width 0.3s ease;"></div>
-                            </div>
-                        </div>
-                    """, unsafe_allow_html=True)
+                st.html(workspace_settings(
+                    configured=bool(api_key), language=st.session_state.get("main_summary_target_lang", "Chinese"),
+                    handwritten=st.session_state.get("handwritten_note_mode", False),
+                    doc_count=doc_count, storage_error=bool(uid and err),
+                ))
 
             with st.container(key="nav_profile_anchor"):
                 user_profile = st.session_state.get('user_profile', {})
@@ -3615,7 +3563,6 @@ def _render_main():
     if 'is_processing' not in st.session_state:
         st.session_state.is_processing = False
     has_results = 'ocr_results' in st.session_state and not st.session_state.is_processing
-    from home_design import dashboard
     st.html(dashboard(profile_name, saved_docs if uid and not err else None, has_results, st.session_state.is_processing))
 
     # Keep the same upload workspace when reviewing a saved document.

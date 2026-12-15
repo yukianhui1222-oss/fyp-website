@@ -99,37 +99,6 @@ div[data-testid="stPopoverBody"] .drawer-heading {
   color: #393c5a !important; padding: 2px 2px 15px;
   margin-bottom: 4px; border-bottom: 1px solid #e8e5f2;
 }
-div[data-testid="stPopoverBody"] [data-testid="stHorizontalBlock"]:has([class*="st-key-load_doc_"]) {
-  gap: 6px !important; align-items: center !important;
-  border-bottom: 1px solid #eeecf6; padding: 3px 0;
-}
-div[data-testid="stPopoverBody"] [class*="st-key-load_doc_"] button {
-  background: transparent !important; border: none !important;
-  border-radius: 9px !important; box-shadow: none !important;
-  justify-content: flex-start !important; text-align: left !important;
-  padding: 10px 12px !important; min-height: 42px !important;
-}
-div[data-testid="stPopoverBody"] [class*="st-key-load_doc_"] button p {
-  color: #535b78 !important; font-size: 0.95rem !important;
-  font-weight: 500 !important; text-align: left !important;
-}
-div[data-testid="stPopoverBody"] [class*="st-key-load_doc_"] button:hover {
-  background: #eeebf9 !important;
-}
-div[data-testid="stPopoverBody"] div[class*="st-key-del_doc_"] button {
-  background: transparent !important; border: none !important;
-  box-shadow: none !important; border-radius: 8px !important;
-  padding: 4px !important; min-height: 32px !important; height: 32px !important;
-  width: 32px !important; min-width: 32px !important;
-}
-div[data-testid="stPopoverBody"] div[class*="st-key-del_doc_"] button p {
-  font-size: 0.9rem !important; color: #a28b7b !important;
-}
-div[data-testid="stPopoverBody"] div[class*="st-key-del_doc_"] button:hover {
-  background: #fce9e3 !important;
-}
-div[data-testid="stPopoverBody"] div[class*="st-key-del_doc_"] button:hover p { color: #b84632 !important; }
-div[data-testid="stPopoverBody"] .drawer-settings-card,
 div[data-testid="stPopoverBody"] .drawer-profile-card {
   background: #f4f2fc !important; border: 1px solid #e5e0f1;
   border-radius: 14px; padding: 16px; margin-bottom: 12px;

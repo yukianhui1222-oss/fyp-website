@@ -20,6 +20,37 @@ _IMAGES = {
 }
 
 
+def documents_heading(doc_count):
+    count = f'<b>{doc_count}</b>' if doc_count is not None else ""
+    return (f'<div class="drawer-heading rail-title rail-documents">'
+            f'<img src="{_IMAGES["library"]}" width="32" alt="">Documents{count}</div>')
+
+
+def workspace_settings(*, configured, language, handwritten, doc_count, storage_error):
+    storage = ""
+    if storage_error:
+        storage = '<div class="rail-storage">Storage information unavailable.</div>'
+    elif doc_count is not None:
+        limit = 20
+        tone = " near-limit" if doc_count >= limit * .8 else ""
+        storage = f"""<div class="rail-storage{tone}">
+          <div>Storage <b>{doc_count}/{limit} docs</b></div>
+          <progress aria-label="Document storage" value="{min(doc_count, limit)}" max="{limit}"></progress>
+        </div>"""
+    return f"""
+    <div class="rail-settings">
+      <div class="drawer-heading rail-title"><img src="{_IMAGES['maps']}" width="32" alt="">Workspace settings</div>
+      <dl>
+        <div><dt>Analysis engine</dt><dd class="{'ready' if configured else 'missing'}">
+          {'Configured' if configured else 'API key missing'}</dd></div>
+        <div><dt>Translation</dt><dd class="language">{escape(language)}</dd></div>
+        <div><dt>Handwritten notes</dt><dd class="{'ready' if handwritten else 'disabled'}">
+          {'On' if handwritten else 'Off'}</dd></div>
+      </dl>
+      {storage}
+    </div>"""
+
+
 def dashboard(name, documents, has_results, processing=False):
     """Use the existing saved documents response. None means unavailable."""
     stats = (

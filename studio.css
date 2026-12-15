@@ -73,7 +73,6 @@ div[data-testid="stPopoverBody"]:has(:is(.drawer-heading,.drawer-profile-card,.s
   overflow-y: auto;
 }
 div[data-testid="stPopoverBody"] .drawer-heading { color: var(--ink) !important; letter-spacing: -.025em; }
-div[data-testid="stPopoverBody"] .st-key-open_subject_library button { background:#e9e2ff !important; border-color:#d7cdf6 !important; }
 div[data-testid="stPopoverBody"] .drawer-profile-card { background: #ede8ff !important; }
 div[data-testid="stPopoverBody"] .st-key-nav_logout_button button { background:#ffe5dc !important; }
 div[data-testid="stPopoverBody"] .st-key-nav_logout_button button p { color:#932d1b !important; }
@@ -89,11 +88,181 @@ div[data-testid="stPopoverBody"]:has(:is(.drawer-heading,.drawer-profile-card)) 
 div[data-testid="stPopoverBody"]:has(:is(.drawer-profile-card,.drawer-heading)):not(:has(.st-key-open_subject_library)) {
   top:auto !important; bottom:16px !important;
 }
-div[data-testid="stPopoverBody"] [data-testid="stHorizontalBlock"]:has([class*="st-key-load_doc_"]) {
-  display:grid !important; grid-template-columns:minmax(0,1fr) 36px;
+/* Documents and settings share the rail's paper surface. Keep the native
+   popovers, scroll container and keyboard controls. */
+div[data-testid="stPopoverBody"]:has(.rail-title) {
+  width: min(368px, calc(100vw - var(--drawer-offset) - 12px)) !important;
+  height: auto !important;
+  padding: 14px !important;
+  border-radius: 19px !important;
+  background: #fffefa !important;
+  overscroll-behavior: contain;
+  container-type: inline-size;
 }
-div[data-testid="stPopoverBody"] [data-testid="stColumn"]:has(:is([class*="st-key-del_doc_"],[class*="st-key-load_doc_"])) {
-  width:100% !important; min-width:0 !important;
+div[data-testid="stPopoverBody"] .rail-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 3px 4px 12px;
+  border: 0;
+  font-size: 1.2rem !important;
+  line-height: 1.2;
+  font-weight: 750;
+  letter-spacing: -.04em;
+}
+.rail-title img { width: 32px; transform: rotate(-7deg); }
+.rail-title b, .rail-settings dd {
+  padding: 4px 10px;
+  font-size: .87rem;
+  line-height: 1.35;
+  font-weight: 650;
+  border-radius: 9px;
+  margin: 0 0 0 auto;
+  background: #eee9ff;
+  color: #523699;
+}
+div[data-testid="stPopoverBody"]:has(.rail-documents) [data-testid="stVerticalBlock"] { gap: 4px !important; }
+div[data-testid="stPopoverBody"] .st-key-open_subject_library button[data-testid] {
+  background: #eae4ff !important;
+  border: 1px solid #d5cafa !important;
+  border-radius: 12px !important;
+  padding: 10px 12px !important;
+  gap: 9px;
+  margin-bottom: 6px;
+  justify-content: flex-start !important;
+  text-align: left !important;
+}
+div[data-testid="stPopoverBody"] .st-key-open_subject_library button[data-testid]:hover { background: #ded5ff !important; }
+div[data-testid="stPopoverBody"] .st-key-open_subject_library button :is(p,span) {
+  color: #493689 !important;
+  text-align: left !important;
+}
+div[data-testid="stPopoverBody"] .st-key-open_subject_library button p {
+  font-size: .95rem !important;
+  font-weight: 650 !important;
+  line-height: 1.25;
+}
+div[data-testid="stPopoverBody"] [data-testid="stHorizontalBlock"]:has([class*="st-key-load_doc_"]) {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) 38px;
+  align-items: center !important;
+  gap: 3px !important;
+  border-radius: 11px;
+}
+div[data-testid="stPopoverBody"]:has(.rail-documents) :is([data-testid="stColumn"],[data-testid="stButton"]) {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+div[data-testid="stPopoverBody"]:has(.rail-documents) [data-testid="stColumn"] button[data-testid] {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 6px !important;
+  min-height: 42px;
+  gap: 10px;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  color: var(--ink) !important;
+}
+div[data-testid="stPopoverBody"] [class*="st-key-load_doc_"] button :is(div,p) {
+  min-width: 0;
+  max-width: 100%;
+  text-align: left !important;
+  color: var(--ink) !important;
+  font-weight: 550 !important;
+}
+div[data-testid="stPopoverBody"] [class*="st-key-load_doc_"] button p {
+  font-size: .97rem !important;
+  display: block !important;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+div[data-testid="stPopoverBody"] [class*="st-key-load_doc_"] button > span:has([data-testid="stIconMaterial"]) {
+  flex: 0 0 30px;
+  width: 30px !important;
+  height: 30px !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: #ffe9dc;
+}
+div[data-testid="stPopoverBody"] [class*="st-key-load_doc_"] button [data-testid="stIconMaterial"] {
+  width: auto !important;
+  margin: 0 !important;
+  color: #a54b2d !important;
+  font-size: 18px !important;
+}
+div[data-testid="stPopoverBody"]:has(.rail-documents) [data-testid="stColumn"] button[data-testid]:hover {
+  background: #f2eff9 !important;
+}
+div[data-testid="stPopoverBody"]:has(.rail-documents) [data-testid="stColumn"] button[data-testid$="-primary"] {
+  background: #eee9ff !important;
+}
+div[data-testid="stPopoverBody"] [class*="st-key-load_doc_"] button[data-testid$="-primary"] > span:has([data-testid="stIconMaterial"]) {
+  background: #6046bc;
+}
+div[data-testid="stPopoverBody"] [class*="st-key-load_doc_"] button[data-testid$="-primary"] [data-testid="stIconMaterial"] {
+  color: white !important;
+}
+div[data-testid="stPopoverBody"]:has(.rail-documents) [class*="st-key-del_doc_"] button[data-testid] {
+  justify-content: center !important;
+  gap: 0;
+  min-height: 38px;
+}
+div[data-testid="stPopoverBody"] [class*="st-key-del_doc_"] [data-testid="stMarkdownContainer"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+div[data-testid="stPopoverBody"] [class*="st-key-del_doc_"] [data-testid="stIconMaterial"] {
+  color: #726c83 !important;
+  font-size: 19px !important;
+}
+div[data-testid="stPopoverBody"]:has(.rail-documents) [class*="st-key-del_doc_"] button[data-testid]:hover {
+  background: #ffe6df !important;
+}
+div[data-testid="stPopoverBody"] [class*="st-key-del_doc_"] button:hover [data-testid="stIconMaterial"] { color: #ad3526 !important; }
+.rail-settings { color: var(--ink); }
+.rail-settings dl { margin: 0 4px; padding: 6px 0 11px; border-top: 1px solid var(--line); }
+.rail-settings dl > div, .rail-storage > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.rail-settings dl > div { padding: 7px 0; }
+.rail-settings dt, .rail-storage { font-size: .96rem; font-weight: 550; }
+.rail-settings dd.ready { background: #d9f5e7; color: #1a634c; }
+.rail-settings dd.disabled { background: #efedf2; color: #5b566b; }
+.rail-settings dd.missing { background: #ffe4da; color: #943822; }
+.rail-storage { padding: 12px 14px 14px; background: #f1edff; border-radius: 12px; color: #453578; }
+.rail-storage.near-limit { color: #943822; background: #ffe8df; }
+.rail-storage progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  border: none;
+  border-radius: 7px;
+  overflow: hidden;
+  margin-top: 10px;
+  accent-color: #694cca;
+}
+.rail-storage progress::-webkit-progress-bar { background: #dbd3f3; }
+.rail-storage progress::-webkit-progress-value { background: #694cca; border-radius: 7px; }
+.rail-storage.near-limit progress { accent-color: #cc553a; }
+.rail-storage.near-limit progress::-webkit-progress-bar { background: #f3cabb; }
+.rail-storage.near-limit progress::-webkit-progress-value { background: #cc553a; }
+@container (max-width: 275px) {
+  .rail-settings dt { font-size: .86rem; }
+  .rail-settings dd { padding: 3px 7px; font-size: .81rem; }
+  .rail-settings .rail-title { font-size: 1.05rem !important; gap: 7px; }
+  .rail-title img { width: 26px; }
 }
 div.st-key-studio_rail_expanded .st-key-nav_profile_anchor button::before { margin-right:0; }
 div.st-key-studio_rail_expanded .st-key-nav_brand_toggle button::before { margin-right:0; }
