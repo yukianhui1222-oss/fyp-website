@@ -126,6 +126,24 @@ def study_guide():
     return f'<ol class="study-steps">{cards}</ol>'
 
 
+def study_record(history, *, unavailable=False):
+    if unavailable:
+        details = "Couldn’t load attempts for this document. Try again later."
+    elif not history:
+        details = "Complete a quiz on this document to see your results here."
+    else:
+        correct = sum(item.get("score", 0) for item in history)
+        questions = sum(item.get("total_questions", 10) for item in history)
+        xp = sum(item.get("xp_earned", 0) for item in history)
+        accuracy = f"{correct / questions:.0%}" if questions else "—"
+        details = f"""<dl class="practice-stats">
+          <div><dt>Attempts</dt><dd>{len(history)}</dd></div>
+          <div><dt>Accuracy</dt><dd>{accuracy}</dd></div>
+          <div><dt>Quiz XP</dt><dd>{xp:,}</dd></div>
+        </dl>"""
+    return f'<div class="practice-title"><h3>This document</h3>{details}</div>'
+
+
 def quick_guide():
     steps = (
         ("library", "Upload", "On the home page, add a file and start analysis."),

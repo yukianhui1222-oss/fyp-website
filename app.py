@@ -1268,9 +1268,13 @@ def render_flashcards(summary, api_key, language):
     import hashlib
     import random
     deck_key = 'knowledge_cards_v2_' + hashlib.sha256((summary + language).encode()).hexdigest()
-    with st.expander("Flashcards · Recall before you reveal", expanded=True):
-        st.caption("Generate question cards from this summary. Cards stay available during this session.")
-        if st.button("Generate flashcards", key="generate_flashcards", disabled=not bool(summary and api_key)):
+    with st.container(key="practice_deck"):
+        with st.container(key="deck_toolbar", horizontal=True, vertical_alignment="center"):
+            st.html('<div class="practice-title"><h3>Flashcards</h3>Practice with cards from your summary, saved for this session.</div>')
+            generate = st.button("New deck" if st.session_state.get(deck_key) else "Generate flashcards",
+                                 icon=":material/auto_awesome:", type="primary", key="generate_flashcards",
+                                 disabled=not bool(summary and api_key))
+        if generate:
             from summarizer import generate_flashcards
             with st.spinner("Preparing your flashcards…"):
                 raw, error = generate_flashcards(summary, api_key, language)
@@ -1307,11 +1311,10 @@ def render_flashcards(summary, api_key, language):
                 random.shuffle(deck['cards'])
                 deck['index'] = 0
                 deck['revealed'] = False
-            st.caption(f"Card {deck['index'] + 1} of {len(deck['cards'])}")
             card = deck['cards'][deck['index']]
             known = deck.setdefault('known', [])
-            st.progress(len(known) / len(deck['cards']), text=f"{len(known)} / {len(deck['cards'])} mastered")
-            st.caption("ANSWER · Click to flip back" if deck['revealed'] else "QUESTION · Click the card to reveal")
+            st.progress(len(known) / len(deck['cards']), text=f"Card {deck['index'] + 1} of {len(deck['cards'])}  ·  {len(known)} mastered")
+            st.html('<div class="deck-prompt">' + ("Answer · Tap to flip back" if deck['revealed'] else "Question · Tap to reveal") + '</div>')
             face_text = card['answer'] + ('\n\n' + str(card['explanation']) if card['explanation'] else '') if deck['revealed'] else card['question']
             st.button(face_text, key="knowledge_card_face", on_click=flip_card, use_container_width=True)
             def rate_card(mastered):
@@ -1331,7 +1334,7 @@ def render_flashcards(summary, api_key, language):
                 st.button("再练 · Practice again", key="card_again", on_click=rate_card, args=(False,), disabled=not deck['revealed'], use_container_width=True)
             with rating_cols[1]:
                 st.button("会了 · Got it", key="card_known", on_click=rate_card, args=(True,), disabled=not deck['revealed'], use_container_width=True)
-            controls = st.columns(4)
+            controls = st.columns(4, gap="small")
             with controls[0]:
                 st.button("Previous", key="flashcard_previous", on_click=move_card, args=(-1,), use_container_width=True)
             with controls[1]:
@@ -4558,16 +4561,18 @@ def _render_main():
                 with st.expander("📋 View/Copy Mindmap Markdown Source", expanded=False):
                     st.code(selected_mindmap, language="markdown")
                     
-            with tab4, st.container(key="quiz_workspace"):
+            with tab4:
                 st.html(result_heading("practice"))
+            with tab4, st.container(key="quiz_workspace"):
                 quiz_section = st.session_state.get("quiz_hub_section", "Quiz")
                 def select_quiz_section(section):
                     st.session_state.quiz_hub_section = section
                 with st.container(key="quiz_hub_buttons"):
                     activity_columns = st.columns(3, gap="small")
-                    for activity_column, activity in zip(activity_columns, ["Quiz", "Flashcards", "Study record"]):
+                    activities = [("Quiz", "quiz"), ("Flashcards", "style"), ("Study record", "bar_chart")]
+                    for activity_column, (activity, icon) in zip(activity_columns, activities):
                         with activity_column, st.container(key="quiz_activity_selected" if quiz_section == activity else f"quiz_activity_idle_{activity}"):
-                            st.button(activity, key=f"quiz_activity_{activity}", type="secondary", use_container_width=True, on_click=select_quiz_section, args=(activity,))
+                            st.button(activity, icon=f":material/{icon}:", key=f"quiz_activity_{activity}", type="secondary", use_container_width=True, on_click=select_quiz_section, args=(activity,))
                 if quiz_section == "Flashcards":
                     render_flashcards(summary_result, api_key, result_lang)
                 
@@ -4645,9 +4650,9 @@ def _render_main():
                                     
                     # Keep quiz creation as the primary action.
                     with st.container(border=False, key="quiz_setup_card"):
-                        st.html('<div class="quiz-form-heading"><h4>Quiz settings</h4></div>')
+                        st.html('<div class="practice-title"><h3>Quiz settings</h3></div>')
                                     
-                        config_col1, config_col2, config_col3 = st.columns([1, 1, 1])
+                        config_col1, config_col2, config_col3, action_col = st.columns(4, vertical_alignment="bottom")
 
                         with config_col1:
                             quiz_difficulty = st.selectbox("Difficulty", ["Easy", "Medium", "Hard"], index=1, help="Adjusts question vocabulary, complexity, and proof-reasoning requirements.")
@@ -4658,7 +4663,10 @@ def _render_main():
                         
                         st.session_state.quiz_target_lang = target_lang
                         
-                        if st.button("Generate quiz", type="primary", use_container_width=True, key="generate_quiz_action_btn"):
+                        with action_col:
+                            generate = st.button("Generate quiz", icon=":material/auto_awesome:", type="primary",
+                                                 use_container_width=True, key="generate_quiz_action_btn")
+                        if generate:
                             with st.spinner(f"AI is generating a [{quiz_difficulty}] quiz with [{timer_option}] time limit, please wait..."):
                                 from summarizer import generate_quiz
                                 raw_json, err = generate_quiz(summary_result, api_key, target_lang, quiz_difficulty)
@@ -4738,14 +4746,15 @@ def _render_main():
                                             st.text(raw_json)
 
                 if quiz_section == "Study record":
-                    with st.expander("Your level & badges", expanded=False):
+                    from home_design import study_record
+                    st.html(study_record(history, unavailable=bool(uid and hist_err)))
+                    with st.expander("Your level & badges", icon=":material/emoji_events:", expanded=False):
                         if uid:
                             current_xp = progression.get("xp", 0)
                             current_level = progression.get("level", 1)
                             badges = progression.get("badges", [])
 
                             level_xp = current_xp % 500
-                            xp_percent = min(int((level_xp / 500) * 100), 100)
 
                             badge_display_html = ""
                             badge_meta = {
@@ -4760,54 +4769,17 @@ def _render_main():
                             for b_id in badges:
                                 if b_id in badge_meta:
                                     name, desc = badge_meta[b_id]
-                                    badge_display_html += f'<span class="badge-tag" title="{desc}">{name}</span>'
+                                    badge_display_html += f'<span class="badge-tag" title="{escape(desc, quote=True)}">{name}</span>'
 
-                            st.markdown(f"""
-                                <style>
-                                .badge-tag {{
-                                    background: rgba(99, 102, 241, 0.1);
-                                    color: #6366f1;
-                                    padding: 3px 8px;
-                                    border-radius: 99px;
-                                    font-size: 0.85rem;
-                                    font-weight: 700;
-                                    border: 1px solid rgba(99, 102, 241, 0.2);
-                                    display: inline-block;
-                                    margin-left: 6px;
-                                    margin-bottom: 2px;
-                                }}
-                                .progression-row {{
-                                    display: flex;
-                                    justify-content: space-between;
-                                    align-items: center;
-                                    flex-wrap: wrap;
-                                    gap: 12px;
-                                    margin-bottom: 8px;
-                                }}
-                                div[class*="st-key-generate_quiz_action_btn"] button,
-                                div[class*="st-key-generate_quiz_action_btn"] button *,
-                                .st-key-generate_quiz_action_btn button,
-                                .st-key-generate_quiz_action_btn button * {{
-                                    color: #FFFFFF !important;
-                                    font-weight: 700 !important;
-                                }}
-                                </style>
-                                <div class="progression-row">
-                                    <div style="display: flex; align-items: center; gap: 8px;">
-                                        <span style="font-size: 1.4rem; background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 800;">⚡ Level {current_level}</span>
-                                        <span style="font-size: 0.95rem; color: #64748b; font-weight: 600;">({current_xp} XP Total)</span>
-                                    </div>
-                                    <div style="font-size: 0.95rem; color: #475569; font-weight: 700;">{level_xp} / 500 XP to next level</div>
+                            st.html(f"""
+                                <div class="practice-level">
+                                  <strong>Level {current_level}</strong><b>{current_xp:,} XP total</b>
+                                  <span>{level_xp} / 500 XP to next level</span>
                                 </div>
-                                <div style="width: 100%; height: 6px; background-color: #e2e8f0; border-radius: 99px; overflow: hidden; display: flex; margin-bottom: 12px;">
-                                    <div style="width: {xp_percent}%; height: 100%; background: linear-gradient(90deg, #8b5cf6 0%, #6366f1 100%); border-radius: 99px;"></div>
-                                </div>
-                                <div style="display: flex; align-items: center; flex-wrap: wrap; margin-bottom: 16px; font-size: 0.9rem;">
-                                    <span style="font-weight: 700; color: #475569;">🏅 Earned Badges:</span>
-                                    {badge_display_html if badge_display_html else '<span style="color: #94a3b8; font-style: italic; margin-left: 6px;">No badges unlocked yet.</span>'}
-                                </div>
-                                <div style="border-top: 1px solid rgba(226, 232, 240, 0.6); margin-bottom: 16px;"></div>
-                            """, unsafe_allow_html=True)
+                                <progress class="practice-xp" aria-label="Level progress" value="{level_xp}" max="500"></progress>
+                                <div class="practice-badges"><b>Badges</b>
+                                  {badge_display_html or 'No badges yet.'}
+                                </div>""")
                         else:
                             st.info("☁️ Log in to save your history, earn XP, and unlock badges!", icon="☁️")
                             st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
@@ -4815,14 +4787,12 @@ def _render_main():
 
                     # 2. Performance Analytics
                     if history:
-                        with st.expander("Performance & study insights", expanded=False):
-                            st.markdown("<hr style='border: 0; border-top: 1px solid #e2e8f0; margin: 25px 0;'>", unsafe_allow_html=True)
+                        with st.expander("Performance & study insights", icon=":material/insights:", expanded=False):
                             # Calculate total stats
                             total_quizzes = len(history)
                             total_correct = 0
                             total_questions = 0
                             difficulty_counts = {"Easy": 0, "Medium": 0, "Hard": 0}
-                            total_xp_earned = 0
                             scores = []
 
                             for att in history:
@@ -4830,12 +4800,10 @@ def _render_main():
                                 total_questions += att.get("total_questions", 10)
                                 diff = att.get("difficulty", "Medium")
                                 difficulty_counts[diff] = difficulty_counts.get(diff, 0) + 1
-                                total_xp_earned += att.get("xp_earned", 0)
                                 scores.append(att.get("score", 0))
 
                             total_incorrect = max(0, total_questions - total_correct)
                             correct_percent = (total_correct / total_questions * 100) if total_questions else 0
-                            incorrect_percent = 100 - correct_percent if total_questions else 0
 
                             # Find preferred difficulty
                             pref_difficulty = max(difficulty_counts, key=difficulty_counts.get) if total_quizzes > 0 else "Medium"
@@ -4845,113 +4813,19 @@ def _render_main():
                             avg_score = total_correct / total_quizzes if total_quizzes else 0
                             avg_total = total_questions / total_quizzes if total_quizzes else 10
 
-                            # Custom Visual Stacked Bar
-                            st.html(f"""<style>
-        .accuracy-container {{
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        padding: 18px;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
-        margin-bottom: 15px;
-        }}
-        .accuracy-bar-wrapper {{
-        display: flex;
-        width: 100%;
-        height: 24px;
-        border-radius: 99px;
-        overflow: hidden;
-        background: #f1f5f9;
-        margin: 12px 0;
-        }}
-        .accuracy-bar-correct {{
-        width: {correct_percent}%;
-        background: linear-gradient(90deg, #10b981 0%, #059669 100%);
-        color: white;
-        font-size: 0.9rem;
-        font-weight: 700;
-        line-height: 24px;
-        text-align: center;
-        transition: width 0.3s ease;
-        }}
-        .accuracy-bar-incorrect {{
-        width: {incorrect_percent}%;
-        background: linear-gradient(90deg, #ef4444 0%, #dc2626 100%);
-        color: white;
-        font-size: 0.9rem;
-        font-weight: 700;
-        line-height: 24px;
-        text-align: center;
-        transition: width 0.3s ease;
-        }}
-        .stat-grid-mini {{
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 10px;
-        margin-top: 15px;
-        }}
-        .stat-item-mini {{
-        text-align: center;
-        padding: 8px;
-        background: #f8fafc;
-        border-radius: 8px;
-        border: 1px dashed #e2e8f0;
-        }}
-        .stat-val-mini {{
-        font-size: 1.3rem;
-        font-weight: 800;
-        color: #1e293b;
-        }}
-        .stat-lbl-mini {{
-        font-size: 0.82rem;
-        color: #64748b;
-        font-weight: 600;
-        text-transform: uppercase;
-        }}
-        </style>
-        <div class="accuracy-container">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-        <span style="font-size: 1.0rem; font-weight: 700; color: #334155;">Answer Accuracy Breakdown</span>
-        <span style="font-size: 0.95rem; font-weight: 800; color: #10b981;">{correct_percent:.1f}% Correct</span>
-        </div>
-        <div class="accuracy-bar-wrapper">
-        {"<div class='accuracy-bar-correct'>" + f"{total_correct} Correct</div>" if correct_percent > 0 else ""}
-        {"<div class='accuracy-bar-incorrect'>" + f"{total_incorrect} Incorrect</div>" if incorrect_percent > 0 else ""}
-        {"" if total_questions > 0 else "<div style='width: 100%; color: #94a3b8; font-size: 0.85rem; line-height: 24px; text-align: center; font-style: italic;'>No answers recorded yet</div>"}
-        </div>
-        <div class="stat-grid-mini">
-        <div class="stat-item-mini">
-        <div class="stat-val-mini">🎯 {total_quizzes}</div>
-        <div class="stat-lbl-mini">Total Quizzes</div>
-        </div>
-        <div class="stat-item-mini">
-        <div class="stat-val-mini">⚡ {pref_difficulty}</div>
-        <div class="stat-lbl-mini">Preferred Diff</div>
-        </div>
-        <div class="stat-item-mini">
-        <div class="stat-val-mini">⏱️ {avg_duration}s</div>
-        <div class="stat-lbl-mini">Avg Duration</div>
-        </div>
-        </div>
-        </div>""")
-
-                            st.html(f"""<div style="display: flex; gap: 15px; margin-top: 10px;">
-        <div style="flex: 1; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; text-align: center;">
-        <div style="font-size: 0.85rem; color: #64748b; font-weight: 600;">Average Score</div>
-        <div style="font-size: 1.35rem; font-weight: 800; color: #4f46e5;">{avg_score:.1f}/{avg_total:.0f}</div>
-        </div>
-        <div style="flex: 1; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; text-align: center;">
-        <div style="font-size: 0.85rem; color: #64748b; font-weight: 600;">Total Quiz XP</div>
-        <div style="font-size: 1.35rem; font-weight: 800; color: #8b5cf6;">{total_xp_earned} XP</div>
-        </div>
-        <div style="flex: 1; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; text-align: center;">
-        <div style="font-size: 0.85rem; color: #64748b; font-weight: 600;">High / Low Score</div>
-        <div style="font-size: 1.35rem; font-weight: 800; color: #f59e0b;">{max(scores)} / {min(scores)}</div>
-        </div>
-        </div>""")
-
-                            st.markdown("<hr style='border: 0; border-top: 1px solid #e2e8f0; margin: 25px 0;'>", unsafe_allow_html=True)
-                            st.markdown("<div style='font-size: 1.1rem; font-weight: 700; color: #475569; margin-bottom: 10px;'>🎯 Topic Mastery & Study Guide</div>", unsafe_allow_html=True)
+                            st.html(f"""
+                                <div class="practice-breakdown">
+                                  <strong>{correct_percent:.1f}% correct</strong>
+                                  <span>{total_correct} correct · {total_incorrect} incorrect</span>
+                                </div>
+                                <progress class="practice-xp accuracy" aria-label="Answer accuracy" value="{correct_percent}" max="100"></progress>
+                                <dl class="practice-details">
+                                  <div><dt>Preferred difficulty</dt><dd>{escape(str(pref_difficulty))}</dd></div>
+                                  <div><dt>Average time</dt><dd>{avg_duration}s</dd></div>
+                                  <div><dt>Average score</dt><dd>{avg_score:.1f} / {avg_total:.0f}</dd></div>
+                                  <div><dt>High / low score</dt><dd>{max(scores)} / {min(scores)}</dd></div>
+                                </dl>""")
+                            st.markdown("#### Topic mastery")
 
                             # Process wrong answers by topic_tag
                             topic_correct = {}
@@ -4999,45 +4873,14 @@ def _render_main():
 
                     # 4. Quiz History List
                     if history:
-                        st.markdown("<div style='margin-top: 25px;'></div>", unsafe_allow_html=True)
-                        st.markdown("#### Recent attempts")
-
-                        # Custom CSS to align elements nicely
-                        st.markdown("""
-                            <style>
-                            .history-row {
-                                display: flex;
-                                align-items: center;
-                                justify-content: space-between;
-                                background: #ffffff;
-                                border: 1px solid #e2e8f0;
-                                border-radius: 10px;
-                                padding: 10px 16px;
-                                margin-bottom: 8px;
-                            }
-                            .history-meta {
-                                font-size: 0.92rem;
-                                color: #64748b;
-                            }
-                            .history-title {
-                                font-size: 1.05rem;
-                                font-weight: 700;
-                                color: #1e293b;
-                            }
-                            .history-score {
-                                font-size: 1.25rem;
-                                font-weight: 800;
-                                color: #4f46e5;
-                            }
-                            </style>
-                        """, unsafe_allow_html=True)
-
-                        mistakes_only = st.toggle("Show attempts with mistakes", key="quiz_mistakes_filter")
+                        with st.container(key="attempts_header", horizontal=True, vertical_alignment="center"):
+                            st.markdown("#### Recent attempts")
+                            mistakes_only = st.toggle("Show attempts with mistakes", key="quiz_mistakes_filter")
                         visible_history = [att for att in history if att.get("score", 0) < att.get("total_questions", 10)] if mistakes_only else history
                         if mistakes_only and not visible_history:
                             st.success("No mistakes to revisit in your saved attempts for this document.")
-                        with st.container(height=350):
-                            for idx_hist, att in enumerate(visible_history):
+                        with st.container(key="practice_attempts", height=350 if len(visible_history) > 4 else "content", border=False):
+                            for att in visible_history:
                                 att_id = att.get("attempt_id", "")
                                 att_date = att.get("date", "")
                                 try:
@@ -5055,26 +4898,21 @@ def _render_main():
 
                                 retry_label = " (Retry)" if att_is_retry else ""
 
-                                col_h1, col_h2, col_h3 = st.columns([5.0, 1.0, 3.0])
+                                col_h1, col_h3 = st.columns([3, 2], vertical_alignment="center")
                                 with col_h1:
-                                    st.markdown(f"""
-                                        <div style='padding-top: 4px;'>
-                                            <span class='history-title'>{att_topic}</span><span style='color: #6366f1; font-weight: 600; font-size: 0.9rem;'>{retry_label}</span>
-                                            <div class='history-meta'>📅 {formatted_date} • 🎯 Difficulty: {att_difficulty}</div>
-                                        </div>
-                                    """, unsafe_allow_html=True)
-                                with col_h2:
-                                    st.markdown(f"""
-                                        <div style='text-align: center; padding-top: 8px;'>
-                                            <span class='history-score'>{att_score} / {att_total}</span>
-                                        </div>
-                                    """, unsafe_allow_html=True)
+                                    st.html(f"""
+                                        <div class="practice-attempt">
+                                          <div><b>{escape(str(att_topic))}{retry_label}</b>
+                                            <div>{escape(formatted_date)} · {escape(str(att_difficulty))}</div>
+                                          </div>
+                                          <strong>{att_score} / {att_total}</strong>
+                                        </div>""")
                                 with col_h3:
                                     show_retry = (att_score < att_total)
                                     if show_retry:
                                         btn_rev_col, btn_ret_col = st.columns(2)
                                         with btn_rev_col:
-                                            if st.button("Review 🔍", key=f"rev_att_{att_id}", use_container_width=True):
+                                            if st.button("Review", icon=":material/visibility:", key=f"rev_att_{att_id}", use_container_width=True):
                                                 clear_quiz_runtime_state()
                                                 st.session_state.quiz_data = att.get("answers", [])
                                                 for i_ans, ans_obj in enumerate(att.get("answers", [])):
@@ -5139,7 +4977,7 @@ def _render_main():
                                                 clear_quiz_runtime_state()
                                                 st.rerun()
                                     else:
-                                        if st.button("Review 🔍", key=f"rev_att_{att_id}", use_container_width=True):
+                                        if st.button("Review", icon=":material/visibility:", key=f"rev_att_{att_id}", use_container_width=True):
                                             clear_quiz_runtime_state()
                                             st.session_state.quiz_data = att.get("answers", [])
                                             for i_ans, ans_obj in enumerate(att.get("answers", [])):

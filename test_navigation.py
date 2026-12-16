@@ -284,14 +284,31 @@ class NavigationTests(unittest.TestCase):
     def test_quiz_hub_flashcards_and_record(self):
         self.open_results()
         self.assertEqual([t.label for t in self.app.tabs], ['Summary', 'Chinese translation', 'Mind map', 'Quiz'])
+        self.assertEqual([s.value for s in self.app.selectbox if s.label in ('Difficulty', 'Time limit', 'Translation')],
+                         ['Medium', 'No Limit', 'Chinese'])
         self.click('quiz_activity_Flashcards', 'results')
         self.click('generate_flashcards', 'results')
         before = self.app.button(key='knowledge_card_face').label
         self.click('knowledge_card_face', 'results')
         self.assertNotEqual(before, self.app.button(key='knowledge_card_face').label)
-        for key in ['card_known', 'flashcard_next', 'flashcard_previous', 'flashcard_shuffle', 'quiz_activity_Study record', 'quiz_activity_Quiz']:
+        for key in ['card_known', 'flashcard_next', 'flashcard_previous', 'flashcard_shuffle', 'quiz_activity_Study record']:
             self.click(key, 'results')
+        record = next(e.proto.body for e in self.app.get('html') if 'class="practice-stats"' in e.proto.body)
+        self.assertIn('<dt>Attempts</dt><dd>1</dd>', record)
+        self.assertIn('<dt>Accuracy</dt><dd>50%</dd>', record)
+        self.click('quiz_activity_Flashcards', 'results')
+        self.assertTrue(self.app.button(key='knowledge_card_face'))
+        self.click('quiz_activity_Quiz', 'results')
         self.assertTrue(self.app.button(key='generate_quiz_action_btn'))
+
+    def test_study_record_empty_and_mixed_quiz_lengths(self):
+        from home_design import study_record
+        self.assertIn('Complete a quiz', study_record([]))
+        self.assertIn('load attempts', study_record([], unavailable=True))
+        result = study_record([dict(score=1, total_questions=2, xp_earned=10),
+                               dict(score=2, total_questions=3, xp_earned=20)])
+        self.assertIn('<dd>60%</dd>', result)
+        self.assertIn('<dd>30</dd>', result)
 
     def test_quiz_answer_next_previous_navigator_review_exit(self):
         self.open_results()
