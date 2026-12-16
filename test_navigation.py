@@ -338,6 +338,38 @@ class NavigationTests(unittest.TestCase):
         self.app.run()
         self.click('ret_doc_final_btn', 'results')
 
+    def test_quiz_tutor_updates_current_question_once(self):
+        self.open_results()
+        self.click('generate_quiz_action_btn', 'quiz')
+        answer = self.app.session_state['quiz_data'][0]['correct_answer']
+        self.app.radio(key='radio_q_0').set_value(answer).run()
+        self.click('submit_answer_action_btn', 'quiz')
+        with patch('summarizer.generate_chat_response', return_value='Offline explanation') as tutor:
+            self.click('tutor_deep_dive_0', 'quiz')
+            self.assertTrue(any(m.value == 'Offline explanation' for m in self.app.markdown))
+            self.assertEqual(self.app.session_state['user_ans_0'], answer)
+            self.click('next_quiz_action_btn', 'quiz')
+            self.assertFalse(any(m.value == 'Offline explanation' for m in self.app.markdown))
+            tutor.assert_called_once()
+
+    def test_quiz_timeout_finishes_current_attempt(self):
+        self.open_results()
+        self.click('generate_quiz_action_btn', 'quiz')
+        answer = self.app.session_state['quiz_data'][0]['correct_answer']
+        self.app.radio(key='radio_q_0').set_value(answer).run()
+        # A previous completed attempt must not suppress saving this one.
+        self.app.session_state['quiz_attempt_saved'] = True
+        self.app.session_state['xp_earned_this_run'] = 999
+        self.app.session_state['quiz_time_limit_minutes'] = 5
+        self.app.session_state['quiz_timer_start'] = 1
+        self.app.run()
+        self.assertRoute('quiz')
+        self.assertTrue(self.app.session_state['quiz_finished'])
+        self.assertEqual(self.app.session_state['user_ans_0'], answer)
+        self.assertEqual(self.app.session_state['user_ans_1'], '')
+        self.assertEqual(self.app.session_state['xp_earned_this_run'], 15)
+        self.click('ret_doc_final_btn', 'results')
+
     def test_history_review_retry_and_resume(self):
         self.open_results()
         self.click('quiz_activity_Study record', 'results')

@@ -534,12 +534,16 @@ div[data-testid="stPopoverBody"] .st-key-nav_logout_button button p { color: #b8
 .st-key-subject_library_workspace [role="tablist"] { background: #ffffffc9 !important; border: 1px solid #dfd6eb; padding: 8px !important; }
 @media(max-width:640px) { .library-hero { padding: 24px 20px !important; } .library-hero::after { font-size: 24px; right: 14px; } .st-key-library_subject_zone,.st-key-library_manage_zone,.st-key-library_browse_zone,.st-key-library_paper_zone { padding: 18px 14px !important; } }
 
-/* Streamlit retains stale elements while a rerun streams the next page.
-   Hide their paint immediately instead of showing the default faded ghost. */
-[data-testid="stAppViewContainer"] [data-testid="stElementContainer"][data-stale="true"],
-[data-testid="stAppViewContainer"] .element-container[data-stale="true"] {
- visibility: hidden !important;
- opacity: 0 !important;
+/* A pending quiz update replaces content in place. Keep the previous frame
+   painted, but don't accept clicks on controls being replaced. The route
+   selector in main() still hides the whole quiz when leaving it. */
+.st-key-page_view_quiz {
+ --pending-visibility: visible;
+ --pending-opacity: 1;
+}
+[data-testid="stAppViewContainer"] :is([data-testid="stElementContainer"],.element-container)[data-stale="true"] {
+ visibility: var(--pending-visibility, hidden) !important;
+ opacity: var(--pending-opacity, 0) !important;
  pointer-events: none !important;
  transition: none !important;
  animation: none !important;

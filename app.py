@@ -1346,66 +1346,7 @@ def render_flashcards(summary, api_key, language):
 
 
 def render_quiz_view():
-    def select_question(index):
-        st.session_state.current_q_index = index
-
-    def begin_review():
-        st.session_state.quiz_finished = False
-        st.session_state.review_mode = True
-        st.session_state.current_q_index = 0
-
-    def finish_quiz(reviewing):
-        # Change views before Streamlit builds any question widgets for this run.
-        if reviewing:
-            st.session_state.quiz_mode_active = False
-            st.session_state.review_mode = False
-            st.session_state.last_completed_quiz = st.session_state.quiz_data
-            st.session_state.quiz_data = None
-            clear_quiz_runtime_state()
-        else:
-            st.session_state.quiz_finished = True
-            st.session_state.quiz_attempt_saved = False
-
-    def submit_answer(index, answer_key):
-        answer = st.session_state.get(answer_key)
-        st.session_state.quiz_missing_answer = index if answer is None else None
-        if answer is not None:
-            st.session_state[f'user_ans_{index}'] = answer
-            st.session_state[f'q_submitted_{index}'] = True
-
-    def get_true_correct(q_dict):
-        opts = q_dict.get('options', [])
-        ans = q_dict.get('correct_answer') or q_dict.get('answer') or q_dict.get('correct')
-        if not ans:
-            for k, v in q_dict.items():
-                if ('correct' in k.lower() or 'answer' in k.lower()) and isinstance(v, (str, int)):
-                    if 'explanation' not in k.lower() and 'trans' not in k.lower():
-                        ans = str(v)
-                        break
-        if not ans:
-            return opts[0] if opts else "Unknown"
-            
-        ans_str = str(ans).strip()
-        if ans_str in opts: return ans_str
-        
-        for o in opts:
-            if str(o).strip().lower() == ans_str.lower(): return o
-        
-        for o in opts:
-            o_str = str(o).strip()
-            if ans_str.lower() in o_str.lower() or o_str.lower() in ans_str.lower(): return o
-            
-        if isinstance(ans, str) and len(ans_str) >= 1 and ans_str[0].upper() in ['A', 'B', 'C', 'D']:
-            if len(ans_str) == 1 or not ans_str[1].isalpha():
-                idx = ord(ans_str[0].upper()) - ord('A')
-                if 0 <= idx < len(opts): return opts[idx]
-                
-        if ans_str.isdigit() and 0 <= int(ans_str) < len(opts):
-            return opts[int(ans_str)]
-            
-        return ans_str
-
-    # Custom CSS for the quiz view
+    # Keep the style element mounted while widgets update inside the fragment.
     st.markdown("""
         <style>
         /* Make radio text a bit larger and spaced */
@@ -1505,6 +1446,74 @@ def render_quiz_view():
         }
         </style>
     """, unsafe_allow_html=True)
+    render_quiz_session()
+
+
+@st.fragment
+def render_quiz_session():
+    # Finish Review changes the route in its callback. Fragment reruns skip
+    # main(), so hand control back before reading the cleared question data.
+    if not st.session_state.get("quiz_mode_active"):
+        st.rerun()
+
+    def select_question(index):
+        st.session_state.current_q_index = index
+
+    def begin_review():
+        st.session_state.quiz_finished = False
+        st.session_state.review_mode = True
+        st.session_state.current_q_index = 0
+
+    def finish_quiz(reviewing):
+        # Change views before Streamlit builds any question widgets for this run.
+        if reviewing:
+            st.session_state.quiz_mode_active = False
+            st.session_state.review_mode = False
+            st.session_state.last_completed_quiz = st.session_state.quiz_data
+            st.session_state.quiz_data = None
+            clear_quiz_runtime_state()
+        else:
+            st.session_state.quiz_finished = True
+            st.session_state.quiz_attempt_saved = False
+
+    def submit_answer(index, answer_key):
+        answer = st.session_state.get(answer_key)
+        st.session_state.quiz_missing_answer = index if answer is None else None
+        if answer is not None:
+            st.session_state[f'user_ans_{index}'] = answer
+            st.session_state[f'q_submitted_{index}'] = True
+
+    def get_true_correct(q_dict):
+        opts = q_dict.get('options', [])
+        ans = q_dict.get('correct_answer') or q_dict.get('answer') or q_dict.get('correct')
+        if not ans:
+            for k, v in q_dict.items():
+                if ('correct' in k.lower() or 'answer' in k.lower()) and isinstance(v, (str, int)):
+                    if 'explanation' not in k.lower() and 'trans' not in k.lower():
+                        ans = str(v)
+                        break
+        if not ans:
+            return opts[0] if opts else "Unknown"
+
+        ans_str = str(ans).strip()
+        if ans_str in opts: return ans_str
+
+        for o in opts:
+            if str(o).strip().lower() == ans_str.lower(): return o
+
+        for o in opts:
+            o_str = str(o).strip()
+            if ans_str.lower() in o_str.lower() or o_str.lower() in ans_str.lower(): return o
+
+        if isinstance(ans, str) and len(ans_str) >= 1 and ans_str[0].upper() in ['A', 'B', 'C', 'D']:
+            if len(ans_str) == 1 or not ans_str[1].isalpha():
+                idx = ord(ans_str[0].upper()) - ord('A')
+                if 0 <= idx < len(opts): return opts[idx]
+
+        if ans_str.isdigit() and 0 <= int(ans_str) < len(opts):
+            return opts[int(ans_str)]
+
+        return ans_str
 
     # Check user context
     user_info = st.session_state.get("user")
@@ -1526,7 +1535,7 @@ def render_quiz_view():
     if time_limit_minutes > 0 and st.session_state.get('quiz_timer_start') and not review_mode and not st.session_state.get('quiz_finished', False):
         elapsed = time.time() - st.session_state.quiz_timer_start
         remaining = max(0, time_limit_minutes * 60 - elapsed)
-        
+
         if remaining <= 0:
             timer_expired = True
         else:
@@ -1545,10 +1554,9 @@ def render_quiz_view():
                 else:
                     st.session_state[f'user_ans_{i}'] = "" # unanswered
             st.session_state[f'q_submitted_{i}'] = True
-            
-        st.session_state.quiz_finished = True
+
+        finish_quiz(reviewing=False)
         st.toast("⌛ Time limit reached! Automatically submitting quiz.", icon="⚠️")
-        st.rerun()
 
     # --- COMPLETION SCREEN ---
     if st.session_state.get('quiz_finished', False):
@@ -1848,7 +1856,6 @@ Official Explanation: {q.get('explanation', '')}"""
                                 quiz_context=q_spec_context
                             )
                             st.session_state[tutor_resp_key] = ai_reply
-                            st.rerun()
                     
                     if st.session_state.get(tutor_resp_key):
                         st.divider()
