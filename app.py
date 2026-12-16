@@ -3501,7 +3501,7 @@ def _render_main():
     initialize_models()
     from html import escape
 
-    from home_design import dashboard, documents_heading, workspace_settings, result_heading
+    from home_design import dashboard, documents_heading, quick_guide, workspace_settings, result_heading
 
     # Compact navigation with a keyboard-accessible brand toggle.
     nav_expanded = st.session_state.get("nav_expanded", False)
@@ -3584,9 +3584,7 @@ def _render_main():
 
         with st.container(key="studio_utility"):
             with st.container(key="rail_help"), st.popover("Quick guide", help="Quick guide · How to use DocuMind", use_container_width=True):
-                st.markdown("<div class='drawer-heading'>Quick guide</div>", unsafe_allow_html=True)
-                st.markdown("**1 · Upload**\n\nAdd a document on the home page and start analysis.\n\n**2 · Explore**\n\nRead the summary, translation and mind map.\n\n**3 · Practice**\n\nGenerate a quiz or open Subjects to create practice papers.")
-                st.caption("Documents contains saved files. Profile contains account settings. Click the logo to expand or collapse this navigation.")
+                st.html(quick_guide())
             with st.container(key="nav_settings_anchor"), st.popover("Settings", help="Settings", use_container_width=True):
                 st.html(workspace_settings(
                     configured=bool(api_key), language=st.session_state.get("main_summary_target_lang", "Chinese"),

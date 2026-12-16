@@ -126,6 +126,30 @@ def study_guide():
     return f'<ol class="study-steps">{cards}</ol>'
 
 
+def quick_guide():
+    steps = (
+        ("library", "Upload", "On the home page, add a file and start analysis."),
+        ("maps", "Explore", "Review the summary, translation and mind map."),
+        ("practice", "Practice", "Try a quiz or create a practice paper in <b>Subjects</b>."),
+    )
+    items = "".join(
+        f'<li><img src="{_IMAGES[icon]}" alt="" width="44">'
+        f'<div><h3><small aria-hidden="true">{n:02}</small>{title}</h3>{text}</div></li>'
+        for n, (icon, title, text) in enumerate(steps, 1)
+    )
+    return f"""
+    <section class="rail-guide" aria-label="Quick guide">
+      <div class="drawer-heading"><h2>Quick <em>guide</em></h2>
+        <img src="{_RESULT_SCENES['notes']}" alt=""></div>
+      <ol>{items}</ol>
+      <dl>
+        <dt>Documents</dt><dd>Saved files</dd>
+        <dt>Profile</dt><dd>Your account</dd>
+        <dt>Logo</dt><dd>Toggle the sidebar</dd>
+      </dl>
+    </section>"""
+
+
 def documents_heading(doc_count):
     count = f'<b>{doc_count}</b>' if doc_count is not None else ""
     return (f'<div class="drawer-heading rail-title rail-documents">'

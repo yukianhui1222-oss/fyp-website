@@ -88,9 +88,9 @@ div[data-testid="stPopoverBody"]:has(:is(.drawer-heading,.drawer-profile-card)) 
 div[data-testid="stPopoverBody"]:has(:is(.drawer-profile-card,.drawer-heading)):not(:has(.st-key-open_subject_library)) {
   top:auto !important; bottom:16px !important;
 }
-/* Documents and settings share the rail's paper surface. Keep the native
+/* Rail drawers share the paper surface. Keep the native
    popovers, scroll container and keyboard controls. */
-div[data-testid="stPopoverBody"]:has(.rail-title) {
+div[data-testid="stPopoverBody"]:has(:is(.rail-title,.rail-guide)) {
   width: min(368px, calc(100vw - var(--drawer-offset) - 12px)) !important;
   height: auto !important;
   padding: 14px !important;
@@ -228,6 +228,76 @@ div[data-testid="stPopoverBody"]:has(.rail-documents) [class*="st-key-del_doc_"]
 }
 div[data-testid="stPopoverBody"] [class*="st-key-del_doc_"] button:hover [data-testid="stIconMaterial"] { color: #ad3526 !important; }
 .rail-settings { color: var(--ink); }
+/* Quick guide */
+div[data-testid="stPopoverBody"]:has(.rail-guide) {
+  width: min(408px, calc(100vw - var(--drawer-offset) - 12px)) !important;
+}
+div[data-testid="stPopoverBody"] .rail-guide .drawer-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 76px;
+  margin: 0;
+  padding: 0 0 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: radial-gradient(#ffffff70 1px, transparent 1px) 0 0 / 12px 12px,
+              linear-gradient(110deg, #ded6ff, #bdadff);
+}
+.rail-guide .drawer-heading img { width: 46%; align-self: flex-end; }
+.rail-guide h2, .rail-guide h3 {
+  margin: 0;
+  padding: 0;
+  font: 800 clamp(1.4rem, 8cqi, 2rem)/1.2 Inter, "Segoe UI", sans-serif;
+  letter-spacing: -.05em;
+}
+.rail-guide h2 em { font: italic 1.09em/1 Georgia, serif; }
+.rail-guide ol { margin: 0; padding: 2px 5px; list-style: none; }
+.rail-guide li {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 15px;
+  margin: 0;
+  padding: 16px 0;
+  font-size: 1.025rem;
+  line-height: 1.4;
+  color: #494461;
+}
+.rail-guide li + li { border-top: 1px dashed #d8d1ea; }
+.rail-guide li img { width: 100%; margin-top: 3px; }
+.rail-guide h3 {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin-bottom: 4px;
+  font-size: 1.18rem;
+  letter-spacing: -.025em;
+}
+.rail-guide small { font-size: .9rem; color: #6951b3; font-variant-numeric: tabular-nums; }
+.rail-guide dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: #f0ecff;
+  color: #494461;
+  font-size: .95rem;
+  line-height: 1.35;
+}
+.rail-guide dt { color: #39296d; font-weight: 700; }
+.rail-guide dd { margin: 0; }
+@container (max-width: 310px) {
+  div[data-testid="stPopoverBody"] .rail-guide .drawer-heading { min-height: 60px; padding-left: 9px; }
+  .rail-guide .drawer-heading img { width: 38%; }
+  .rail-guide li { grid-template-columns: 32px 1fr; gap: 9px; padding: 12px 0; font-size: 1rem; }
+  .rail-guide dl { padding: 10px; gap: 6px 9px; }
+}
+@container (max-width: 230px) {
+  .rail-guide li { padding: 9px 0; line-height: 1.3; }
+  .rail-guide dl { font-size: .9rem; padding: 8px; }
+}
 .rail-settings dl { margin: 0 4px; padding: 6px 0 11px; border-top: 1px solid var(--line); }
 .rail-settings dl > div, .rail-storage > div {
   display: flex;
