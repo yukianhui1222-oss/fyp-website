@@ -56,6 +56,17 @@ class NavigationTests(unittest.TestCase):
         self.click('toggle_navigation', 'home')
         self.click('rail_subjects', 'library')
 
+    def test_memory_match_returns_to_workspace(self):
+        self.click('rail_game', 'game')
+        self.click('game_back', 'home')
+        self.open_results()
+        document_id = self.app.session_state['ocr_results']['id']
+        self.click('toggle_navigation', 'results')
+        self.click('rail_game', 'game')
+        self.click('game_back', 'results')
+        self.assertEqual(self.app.session_state['ocr_results']['id'], document_id)
+        self.assertTrue(self.app.session_state['nav_expanded'])
+
     def test_leaderboard_ranks_and_relative_xp(self):
         def rankings():
             return next(e.proto.body for e in self.app.get('html') if '<table class="lb-table"' in e.proto.body)

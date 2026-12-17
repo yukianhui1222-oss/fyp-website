@@ -11,6 +11,7 @@ def navigate_to(page):
         ('subject_library_active', 'library'),
         ('edit_profile_active', 'profile'),
         ('leaderboard_active', 'leaderboard'),
+        ('memory_game_active', 'game'),
         ('quiz_mode_active', 'quiz'),
     ):
         st.session_state[flag] = page == name

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory match</title>
+<link rel="stylesheet" href="game.css">
+<script defer src="game.js"></script>
+</head>
+<body>
+<main>
+  <section class="intro">
+    <div class="copy">
+      <h1>Memory <em>match</em></h1>
+      <p>Flip two cards at a time. Find every pair in as few moves as possible.</p>
+      <div class="levels" role="group" aria-label="Choose a new board">
+        <button data-pairs="4">4 pairs</button>
+        <button data-pairs="6">6 pairs</button>
+        <button data-pairs="8">8 pairs</button>
+      </div>
+    </div>
+    <img class="cat" alt="" src="cat.svg">
+  </section>
+  <section class="play" aria-label="Memory game">
+    <header>
+      <dl>
+        <div><dt>Pairs</dt><dd id="pairs"></dd></div>
+        <div><dt>Moves</dt><dd id="moves"></dd></div>
+        <div><dt>Best</dt><dd id="best" title="Fewest moves on this browser"></dd></div>
+      </dl>
+      <button id="restart" aria-label="Restart game">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 11a8.5 8.5 0 1 1 2 7"/></svg><span>Restart</span>
+      </button>
+    </header>
+    <div id="board" role="group" aria-label="Cards"></div>
+    <div class="sr" id="status" role="status"></div>
+    <dialog aria-labelledby="won">
+      <img src="cat.svg" alt="">
+      <h2 id="won">All pairs found!</h2>
+      <p id="score"></p>
+      <button id="again">Play again →</button>
+      <button id="view">View board</button>
+    </dialog>
+  </section>
+</main>
+</body>
+</html>

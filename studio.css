@@ -1,3 +1,4 @@
+.st-key-rail_game { --symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5h8q4 0 5 6l1 6q0 4-3.5 2L15 16H9l-3.5 3Q2 21 2 17l1-6q1-6 5-6ZM6 10.5h4M8 8.5v4M15 11.5h.2M18 9.5h.2'/%3E%3C/svg%3E"); }
 /* The workspace uses the available width beside the navigation. */
 .block-container:has([class*="st-key-studio_rail_"]) {
   --rail: 78px;

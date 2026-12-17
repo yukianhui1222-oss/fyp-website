@@ -2424,6 +2424,7 @@ def _current_page_route():
         ("subject_library_active", "library"),
         ("edit_profile_active", "profile"),
         ("leaderboard_active", "leaderboard"),
+        ("memory_game_active", "game"),
         ("quiz_mode_active", "quiz"),
     ):
         if st.session_state.get(flag, False):
@@ -2445,7 +2446,7 @@ def main():
     # Clear inactive views only. Sending st.empty() for the active view would
     # unmount its tab list and reset the reading position on widget changes.
     page_slots = {name: st.container() if name == route else st.empty() for name in (
-        "login", "home", "results", "library", "profile", "leaderboard", "quiz"
+        "login", "home", "results", "library", "profile", "leaderboard", "quiz", "game"
     )}
     st.session_state["_rendered_page_route"] = route
     with page_slots[route]:
@@ -3502,6 +3503,12 @@ def _render_main():
         render_leaderboard_view()
         return
 
+    if st.session_state.get('memory_game_active', False):
+        st.button("← Back to workspace", key="game_back", on_click=navigate_to, args=("home",))
+        game = components.declare_component("memory_match", path=os.path.join(os.path.dirname(__file__), "memory_match"))
+        game(key="memory_match_board")
+        return
+
     if st.session_state.get('quiz_mode_active', False):
         render_quiz_view()
         return
@@ -3591,6 +3598,9 @@ def _render_main():
                                             st.rerun()
                                         else:
                                             st.error(msg)
+
+                st.button("Memory match", key="rail_game", help="Memory match · Play a quick card game",
+                          use_container_width=True, on_click=navigate_to, args=("game",))
 
         with st.container(key="studio_utility"):
             with st.container(key="rail_help"), st.popover("Quick guide", help="Quick guide · How to use DocuMind", use_container_width=True):
