@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" preserveAspectRatio="none" stroke="#593b4b" stroke-width="4" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#9bcbef"/><stop offset="1" stop-color="#ffefd0"/>
+    </linearGradient>
+    <linearGradient id="plaster" x2="0" y2="1">
+      <stop stop-color="#e6ac8c"/><stop offset=".42" stop-color="#ffdfa9"/><stop offset="1" stop-color="#f9c594"/>
+    </linearGradient>
+    <g id="window">
+      <path d="M0 309V163a136 119 0 0 1 272 0v146Z" fill="#eb9871"/>
+      <path d="M12 300V164a124 108 0 0 1 248 0v136Z" fill="url(#sky)"/>
+      <path d="M13 182q13-29 38-19 28-70 77 2 26-3 34 17M154 127q8-20 28-15 21-40 41 3 16-6 21 12" stroke="none" fill="#fff8df"/>
+      <path d="M14 253q19-50 54-42 24-43 74 18 35-18 51 3 40-66 65-29v95H14Z" stroke="none" fill="#9ecb99"/>
+      <path d="M14 276q60-54 124 1 29-36 63-14 6-36 57-31v66H14Z" fill="#67b19b" stroke="none"/>
+      <path d="M130 55h12v244h-12ZM12 185h248v11H12Z" fill="#ffe0ad" stroke-width="3"/>
+      <path d="m43 140 31-33m-29 53 46-48m106 61 21-21" stroke="#fffa" stroke-width="9" stroke-linecap="round"/>
+      <rect x="-10" y="299" width="292" height="16" rx="5" fill="#c97c60"/>
+    </g>
+    <g id="lamp">
+      <path d="M0 0v91"/>
+      <circle cy="132" r="16" fill="#fff3bc"/>
+      <path d="M-37 129Q-26 84 0 89Q26 84 37 129Z" fill="#ff9564"/>
+      <rect x="-40" y="126" width="80" height="9" rx="4" fill="#ffc46d"/>
+      <path d="m-20 115 8-12" stroke="#ffe8a8" stroke-width="6" stroke-linecap="round"/>
+    </g>
+    <g id="plant">
+      <path d="M0 279q-9-42 9-73m-11 54-33-32" fill="none"/>
+      <path d="M2 232q-21-58 33-70 8 46-33 70Zm-15 16q-58-1-53-56 41 6 53 56Zm10 25q10-60 66-53-18 50-66 53Z" fill="#6cc59e"/>
+      <path d="M1 272q-54-38-56-6 25 23 56 6Z" fill="#98d49f"/>
+      <path d="M-39 285h78l-10 64h-58Z" fill="#b6a2ef"/>
+      <rect x="-45" y="277" width="90" height="17" rx="6" fill="#d2bbff"/>
+      <path d="m-20 306 4 24m14-24 1 24m17-24-3 24" stroke="#7661b0" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <path fill="url(#plaster)" stroke="none" d="M0 0h1200v360H0Z"/>
+  <path d="M0 274h1200v86H0Z" fill="#cb775d"/>
+  <use href="#window" x="113"/><use href="#window" x="464"/><use href="#window" x="815"/>
+  <use href="#lamp" x="69"/><use href="#lamp" x="1131"/>
+  <use href="#plant" x="65"/><use href="#plant" transform="translate(1135 0) scale(-1 1)"/>
+</svg>

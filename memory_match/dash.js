@@ -252,17 +252,6 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
   $("pause").onclick = pause;
   $("run").onclick = startRun;
-  const games = document.querySelectorAll("nav button");
-  for (const button of games) {
-    button.onclick = () => {
-      if (button.getAttribute("aria-pressed") === "true") return;
-      pause();
-      for (const tab of games) {
-        tab.setAttribute("aria-pressed", tab === button);
-        $(tab.getAttribute("aria-controls")).hidden = tab !== button;
-      }
-      if (!$("dash").hidden) resize();
-    };
-  }
+  $("dash").addEventListener("leave-game", pause);
   new ResizeObserver(resize).observe(scene);
 })();

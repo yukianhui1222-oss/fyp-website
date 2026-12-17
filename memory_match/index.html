@@ -6,20 +6,65 @@
 <title>DocuMind games</title>
 <link rel="stylesheet" href="game.css">
 <link rel="stylesheet" href="dash.css">
+<link rel="stylesheet" href="cafe.css">
 <script defer src="game.js"></script>
 <script defer src="dash.js"></script>
+<script defer src="cafe-engine.js"></script>
+<script defer src="cafe-art.js"></script>
+<script defer src="cafe.js"></script>
 </head>
 <body>
 <main>
 <nav aria-label="Games">
-  <button aria-pressed="true" aria-controls="dash">
+  <button aria-pressed="true" aria-controls="cafe">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h14v5q0 6-7 6t-7-6ZM17 9h2a3 3 0 0 1 0 6h-2M2 22h17M7 5V2m6 3V2"/></svg>Café
+  </button>
+  <button aria-pressed="false" aria-controls="dash">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-10 12h8l-1 8 11-13h-9Z"/></svg>Book Dash
   </button>
   <button aria-pressed="false" aria-controls="memory">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18H3V3h11v3"/><rect x="10" y="8" width="11" height="13" rx="2"/></svg>Memory Match
   </button>
 </nav>
-<section id="dash" aria-label="Book Dash">
+<section id="cafe" aria-label="DocuMind Café">
+  <header>
+    <h1>DocuMind <em>Café</em></h1>
+    <div class="shift"><strong id="day"></strong><span id="goal"></span><div class="track"><i id="served"></i></div></div>
+    <div class="till"><i class="coin" aria-hidden="true"></i><span id="cash"></span></div>
+    <time id="timer">0:45</time>
+    <button id="sound" aria-label="Sound" aria-pressed="false" title="Sound">
+      <svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path class="muted" d="m17 10 5 5m-5 0 5-5"/><path class="audible" d="M17 9q3 3 0 6m3-9q6 6 0 12"/></svg>
+    </button>
+    <button id="cafe-pause" aria-label="Pause café" title="Pause" hidden>
+      <svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg>
+    </button>
+  </header>
+  <div class="shopfront">
+    <div class="room">
+      <div class="awning"></div>
+      <div id="guests"></div>
+    </div>
+    <div class="counter">
+      <div id="stations"></div>
+    </div>
+    <div id="panel" hidden>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="panel-title">
+        <h2 id="panel-title"></h2>
+        <div id="details"></div>
+        <div id="actions"></div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <span id="hint" role="status"></span>
+    <div id="cafe-controls">
+      <button id="upgrades">Upgrades</button>
+      <button id="open-day" class="primary">Open café →</button>
+    </div>
+    <strong id="streak"></strong>
+  </footer>
+</section>
+<section id="dash" aria-label="Book Dash" hidden>
   <header>
     <div>
       <h1>Book <em>Dash</em></h1>

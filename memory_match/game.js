@@ -142,6 +142,18 @@ $("again").onclick = () => {
 function send(type, data) {
   parent.postMessage({isStreamlitMessage:true, type, ...data}, "*");
 }
+const games = document.querySelectorAll("nav button");
+for (const button of games) {
+  button.onclick = () => {
+    if (button.getAttribute("aria-pressed") === "true") return;
+    for (const tab of games) {
+      const section = $(tab.getAttribute("aria-controls"));
+      if (!section.hidden) section.dispatchEvent(new Event("leave-game"));
+      tab.setAttribute("aria-pressed", tab === button);
+      section.hidden = tab !== button;
+    }
+  };
+}
 start(6);
 send("streamlit:componentReady", {apiVersion:1});
 new ResizeObserver(([entry]) => {

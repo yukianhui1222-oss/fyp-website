@@ -3,7 +3,7 @@ nav button { display:flex; gap:9px; align-items:center; justify-content:center; 
 nav button[aria-pressed=false]:hover { background:#fff9; }
 nav [aria-pressed=true] { background:#272341; color:white; box-shadow:0 2px 0 #100e22; }
 nav svg, #pause svg { width:21px; height:21px; stroke:currentColor; stroke-width:2; fill:none; stroke-linejoin:round; }
-nav button:first-child svg { fill:#ffd35d; stroke:#272341; stroke-width:1.5; }
+nav [aria-controls=dash] svg { fill:#ffd35d; stroke:#272341; stroke-width:1.5; }
 #dash { border-radius:24px; padding:clamp(14px,2vw,32px); background:#fff; border:1px solid #ded9eb; box-shadow:0 4px #30274c12; }
 #dash header { justify-content:flex-start; gap:clamp(14px,3vw,54px); margin-bottom:20px; }
 #dash h1 { font-size:clamp(36px,3.5vw,62px); }

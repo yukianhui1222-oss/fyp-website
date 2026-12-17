@@ -3599,7 +3599,7 @@ def _render_main():
                                         else:
                                             st.error(msg)
 
-                st.button("Games", key="rail_game", help="Games · Book Dash and Memory Match",
+                st.button("Games", key="rail_game", help="Games · DocuMind Café, Book Dash and Memory Match",
                           use_container_width=True, on_click=navigate_to, args=("game",))
 
         with st.container(key="studio_utility"):
