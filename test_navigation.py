@@ -477,6 +477,10 @@ class NavigationTests(unittest.TestCase):
         self.assertTrue(self.app.button(key='review_mistakes_next').disabled)
         self.assertIn('What is 2 + 2?', [m.value for m in self.app.markdown])
         self.click('review_cards_next', 'home')
+        self.click('open_mistake_notebook', 'home')
+        self.click('close_mistake_notebook', 'home')
+        self.assertEqual(self.app.selectbox(key='review_topic').value, 'Math')
+        self.assertEqual(self.app.selectbox(key='review_cards_page').value, 2)
         next(c for c in self.app.checkbox if c.label == 'Show answer').check().run()
         next(b for b in self.app.button if b.label == 'Got it ✓').click().run()
         self.assertRoute('home')
@@ -490,7 +494,10 @@ class NavigationTests(unittest.TestCase):
             return any(s.key == 'notebook_topic' for s in self.app.selectbox)
 
         self.assertFalse(notebook_visible())
+        self.assertFalse(any('questions to review' in e.proto.body for e in self.app.get('html')))
+        self.click('review_mistakes_next', 'home')
         self.click('open_mistake_notebook', 'home')
+        self.assertFalse(any(s.key == 'review_mistakes_page' for s in self.app.selectbox))
         self.assertEqual(self.app.selectbox(key='notebook_topic').value, 'All documents')
         # Add a second document so filtering must remove a visible mistake.
         attempts = self.app.session_state['home_review_attempts_navigation-user']
@@ -507,6 +514,7 @@ class NavigationTests(unittest.TestCase):
         self.assertIn('Plants use light energy.', [m.value for m in self.app.markdown])
         self.click('close_mistake_notebook', 'home')
         self.assertFalse(notebook_visible())
+        self.assertEqual(self.app.selectbox(key='review_mistakes_page').value, 2)
         self.click('open_mistake_notebook', 'home')
         self.assertTrue(notebook_visible())
 

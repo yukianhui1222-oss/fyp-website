@@ -98,20 +98,6 @@ def empty_subjects():
     </div>"""
 
 
-def notebook_heading(count):
-    if count is None:
-        status = "Quiz history unavailable"
-    elif count:
-        status = f"{count} {'question' if count == 1 else 'questions'} to review"
-    else:
-        status = "No saved mistakes yet"
-    return f"""
-    <div class="notebook-heading">
-      <img src="{_IMAGES['notebook']}" width="60" alt="">
-      <div><h3>Mistake notebook</h3><div>{status}</div></div>
-    </div>"""
-
-
 def study_guide():
     steps = (
         ("notes", "Summarize", "Upload a lecture or chapter. Read the summary for key points."),
