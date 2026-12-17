@@ -3,12 +3,96 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Memory match</title>
+<title>DocuMind games</title>
 <link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="dash.css">
 <script defer src="game.js"></script>
+<script defer src="dash.js"></script>
 </head>
 <body>
 <main>
+<nav aria-label="Games">
+  <button aria-pressed="true" aria-controls="dash">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-10 12h8l-1 8 11-13h-9Z"/></svg>Book Dash
+  </button>
+  <button aria-pressed="false" aria-controls="memory">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18H3V3h11v3"/><rect x="10" y="8" width="11" height="13" rx="2"/></svg>Memory Match
+  </button>
+</nav>
+<section id="dash" aria-label="Book Dash">
+  <header>
+    <div>
+      <h1>Book <em>Dash</em></h1>
+      <p>Catch books, dodge ink and grab stars for a shield.</p>
+    </div>
+    <dl>
+      <div><dt>Score</dt><dd id="points">0</dd></div>
+      <div><dt>Best</dt><dd id="high">0</dd></div>
+      <div><dt>Time</dt><dd id="clock">0:45</dd></div>
+      <div><dt>Lives</dt><dd id="lives" aria-label="3 lives">♥♥♥</dd></div>
+    </dl>
+    <button id="pause" aria-label="Pause game" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+    </button>
+  </header>
+  <div id="field">
+    <svg id="scene" role="img" aria-label="Black cat catching falling books on the rooftops" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <g id="book" stroke="#272341" stroke-width="2.6" stroke-linejoin="round">
+          <path d="M-18 10V-14q0-5 6-5h27v29Z" fill="currentColor"/>
+          <path d="M-10-18V8" opacity=".4"/>
+          <path d="M15 6h-27q-6 0-6 6t6 6h27q-4-6 0-12Z" fill="#fff7dd"/>
+          <path d="M-12 12H2" stroke="#c89368" stroke-width="1.6"/>
+          <path d="M3 7h7v15l-3.5-3-3.5 3Z" fill="#ff795b" stroke-width="1.8"/>
+          <path d="M-3-9H9" stroke="#fff"/>
+        </g>
+        <g id="ink" stroke="#272341" stroke-width="2.6" stroke-linejoin="round">
+          <path d="M-22-5-12-4-17-16-5-10 0-22 6-11 17-16 13-5 23-3 15 4 20 14 8 12 4 22-3 14-14 19-13 8-23 6-15 0Z" fill="#ff826c"/>
+          <circle r="15.5" fill="#28213e"/>
+          <path d="m-10-5 6 4m14-4-6 4" stroke="#fff5df" stroke-linecap="round" stroke-width="3.4"/>
+          <path d="m-4 7 4-3 4 3" stroke="#ff9575" fill="none"/>
+        </g>
+        <g id="star">
+          <circle r="24" fill="#ffed95" opacity=".5"/>
+          <path d="m0-21 6 13 15 2-11 10 3 15-13-7-13 7 3-15-11-10 15-2Z" fill="#ffda58" stroke="#272341" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M-4-2v4m8-4v4" stroke="#272341" stroke-width="3" stroke-linecap="round"/>
+        </g>
+      </defs>
+      <g id="drops"></g>
+      <g id="player" stroke="#25203e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+        <ellipse cy="-1" rx="47" ry="6" fill="#242039" opacity=".25" stroke="none"/>
+        <circle id="bubble" cy="-38" r="58" fill="#a8f7ea55" stroke="#fffdd8" visibility="hidden"/>
+        <g id="cat">
+          <path id="tail" d="M-16-10Q-46-6-44-25T-55-41" stroke-width="12" fill="none"/>
+          <ellipse cy="-19" rx="23" ry="18" fill="#25203e"/>
+          <path d="M-20-26 28-21 51-32 44-18 25-14-21-17Z" fill="#fb805f"/>
+          <g id="paws" fill="#fff5dd">
+            <rect x="-23" y="-12" width="19" height="12" rx="6"/>
+            <rect x="5" y="-12" width="19" height="12" rx="6"/>
+          </g>
+          <path d="M-32-53-34-79-14-66Q0-71 14-66L34-79 32-53Q43-22 0-22T-32-53Z" fill="#25203e"/>
+          <path d="m-28-70 11 7-10 5Zm56 0-11 7 10 5Z" fill="#ff9c8b" stroke="none"/>
+          <path d="m-28-42-14-2m14 7-13 3m69-8 14-2m-14 7 13 3" stroke-width="2.2"/>
+          <g fill="#ffe08a" stroke="none"><ellipse cx="-15" cy="-47" rx="8" ry="10"/><ellipse cx="15" cy="-47" rx="8" ry="10"/></g>
+          <path id="eyes" d="M-14-52v7m28-7v7" stroke-width="7"/>
+          <path d="m-2-39 2 2 2-2" stroke="#ffad8b" stroke-width="2"/>
+          <path d="M-5-35q3 3 5-1 2 4 5 1" stroke="#fff8dc" fill="none" stroke-width="1.6"/>
+        </g>
+      </g>
+      <g id="effects"></g>
+    </svg>
+    <div id="prompt">
+      <div id="outcome" role="status"></div>
+      <button id="run">Start run <span>→</span></button>
+    </div>
+  </div>
+  <footer>
+    <span><kbd>←</kbd> <kbd>→</kbd> Use arrow keys, or drag to move</span>
+    <strong id="combo">Chain catches for up to 3× points</strong>
+  </footer>
+  <div class="sr" role="status" id="dash-status"></div>
+</section>
+<div id="memory" hidden>
   <section class="intro">
     <div class="copy">
       <h1>Memory <em>match</em></h1>
@@ -42,6 +126,7 @@
       <button id="view">View board</button>
     </dialog>
   </section>
+</div>
 </main>
 </body>
 </html>
